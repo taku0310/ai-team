@@ -30,7 +30,7 @@ def test_blocks_dangerous_part_of_compound_command():
 
 def test_hook_process_exit_codes():
     r = run_hook("guard_bash", {"tool_name": "Bash", "tool_input": {"command": "rm -rf /"}})
-    assert r.returncode == 2 and r.stderr.strip()
+    assert r.returncode == 2 and "ブロック" in r.stderr
     r = run_hook("guard_bash", {"tool_name": "Bash", "tool_input": {"command": "ls"}})
     assert r.returncode == 0
 
