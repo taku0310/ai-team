@@ -15,7 +15,7 @@ def test_hooks_registered_and_files_exist():
     hooks = _settings()["hooks"]
     expected = {
         ("PreToolUse", "Bash"): "guard_bash.py",
-        ("PreToolUse", "Read|Edit|Write"): "guard_files.py",
+        ("PreToolUse", "Read|Edit|Write|Grep"): "guard_files.py",
         ("PostToolUse", "Edit|Write"): "check_docs.py",
         ("Stop", None): "stop_check.py",
     }
@@ -34,3 +34,5 @@ def test_stop_hook_timeout_exceeds_script_timeout():
 def test_secret_reads_denied():
     deny = _settings()["permissions"]["deny"]
     assert "Read(./.env)" in deny and "Read(./.env.*)" in deny
+    # Review M-4: secrets in subdirectories (monorepos) too.
+    assert "Read(./**/.env)" in deny and "Read(./**/.env.*)" in deny

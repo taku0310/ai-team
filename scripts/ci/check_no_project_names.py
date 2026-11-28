@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -27,12 +28,21 @@ def _skipped(rel: Path) -> bool:
     )
 
 
+def _files(root: Path) -> list[Path]:
+    """Tracked files when root is a git work tree (so a local .venv etc. is ignored), else every file."""
+    r = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True, text=True)
+    top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if r.returncode == 0 and top.returncode == 0 and Path(top.stdout.strip()).resolve() == root.resolve():
+        return sorted(root / f for f in r.stdout.split("\0") if f)
+    return sorted(root.rglob("*"))
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     root = parser.parse_args(argv).root
     hits = 0
-    for path in sorted(root.rglob("*")):
+    for path in _files(root):
         rel = path.relative_to(root)
         if not path.is_file() or _skipped(rel):
             continue

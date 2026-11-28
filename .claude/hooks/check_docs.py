@@ -52,7 +52,8 @@ def main() -> None:
     data = read_input()
     if not data:
         return
-    file_path = (data.get("tool_input") or {}).get("file_path")
+    tool_input = data.get("tool_input")
+    file_path = tool_input.get("file_path") if isinstance(tool_input, dict) else None
     if not isinstance(file_path, str):
         return
     repo_root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())

@@ -34,12 +34,12 @@ GitHub では自分のリポジトリを同じアカウントに fork できな�
 
 | hook | いつ | 何をするか |
 |---|---|---|
-| `guard_bash.py` | Bash を実行する前 | `rm -rf /`・`~`・`.`・`*` などの広い削除、`main`/`master` への強制プッシュ、秘密情報ファイルを扱うコマンドを止める |
-| `guard_files.py` | ファイルを読む・書く前 | `.env`、`*.pem`、`*.key`、`id_rsa*` などの読み書きを止める（`.env.example` などは許可） |
+| `guard_bash.py` | Bash を実行する前 | `rm -rf /`・`~`・`.`・`*` などの広い削除、`main`/`master` への強制プッシュ（`main` 上での引数なしの `git push -f` も含む）、秘密情報ファイルの中身を読む・送るコマンド（`cat .env`、`source .env`、`< .env`、`scp server.key` など）を止める。`cp .env.example .env` のように名前に触れるだけなら通す |
+| `guard_files.py` | ファイルを読む・書く・Grep する前 | `.env`、`*.pem`、`*.key`、`id_rsa*` などの読み書きを止める（`.env.example` などは許可） |
 | `check_docs.py` | ファイルを書いた後 | `reviews/` のレビュー CSV と `config/` の YAML を検査し、違反を Claude に返して直させる |
 | `stop_check.py` | Claude が作業を終えるとき | `scripts/check.py --quick` を実行し、失敗なら Claude に直させる。60 秒を超えたら警告だけ出して止めない |
 
-止めたくない操作が止められたときは、ユーザー自身がターミナルで実行する。hook を変えるときは `tests/hooks/` のテストも直す。
+hook は事故を防ぐための柵で、完全な防御ではない（`bash -c` や `$(...)` の中までは見ない）。止めたくない操作が止められたときは、ユーザー自身がターミナルで実行する。hook を変えるときは `tests/hooks/` のテストも直す。
 
 `permissions.deny` で `.env.*` の Read も禁止しているため、`.env.example` も Claude の Read ツールでは読めない（hook 側は許可している）。サンプルを読ませたいときは内容をチャットに貼る。
 

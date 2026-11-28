@@ -20,3 +20,14 @@ def test_allows_normal_and_example_files():
 def test_malformed_input_allows():
     assert run_hook("guard_files", "{").returncode == 0
     assert run_hook("guard_files", {"tool_name": "Read", "tool_input": {}}).returncode == 0
+
+
+def test_grep_on_secret_file_is_blocked():
+    r = run_hook("guard_files", {"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "/repo/apps/api/.env"}})
+    assert r.returncode == 2 and "秘密情報" in r.stderr
+    r = run_hook("guard_files", {"tool_name": "Grep", "tool_input": {"pattern": "KEY", "path": "/repo/src"}})
+    assert r.returncode == 0
+
+
+def test_non_dict_tool_input_allows():
+    assert run_hook("guard_files", {"tool_name": "Read", "tool_input": "x"}).returncode == 0
