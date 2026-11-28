@@ -58,3 +58,15 @@ def test_check_py_stops_at_first_failure(tmp_path):
                       [sys.executable, "-c", f"open({str(marker)!r}, 'w')"]]
     assert check.main(["--quick"]) == 3
     assert not marker.exists()
+
+
+def test_timeout_kills_grandchildren(tmp_path):
+    # A timed-out check must not leave its child processes running after the hook ends.
+    import time
+    marker = tmp_path / "survived"
+    # The touch runs in a background subshell (a grandchild), so killing only `sh` would not stop it.
+    cmd = f"sh -c \"(sleep 3; touch {shlex.quote(str(marker))}) & wait\""
+    r = run_hook("stop_check", {"stop_hook_active": False}, env=_env(cmd, AI_BASE_CHECK_TIMEOUT="1"))
+    assert r.returncode == 0 and "時間切れ" in r.stderr, r.stderr
+    time.sleep(4)
+    assert not marker.exists()
