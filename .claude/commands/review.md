@@ -1,0 +1,58 @@
+---
+description: 設計書を独立した立場でレビューする（Agent Bを新規セッションとして起動する）
+argument-hint: <document_type> <project> <document_filename>
+---
+
+# /review
+
+## 入力
+
+- `$1`: `document_type`
+- `$2`: `project`
+- `$3`: 対象設計書ファイル名（`docs/$3.md`）
+
+## 実行Agent
+
+`review-agent`（Agent B）を`Agent`ツールで**独立したエージェント呼び出し**として
+起動する。Agent Aとの対話履歴・設計意図の説明は一切渡さない。
+
+## 使用SKILL
+
+- `.claude/skills/doc-quality-common/`
+- `.claude/skills/doc-review/`
+- `.claude/skills/doc-review/lenses/$1.yaml`
+- `config/document-types/$1.yaml`
+- `config/projects/$2.yaml`
+
+## 手順
+
+1. 対象設計書の現在のgitコミットSHAを`git rev-parse --short HEAD -- docs/$3.md`
+   相当で取得する（`version_detected`として使う）。
+2. review-agentへ、設計書本文・入力資料・`docs/$3.ledger.csv`・
+   `traceability/<project>.csv`・共通レビュー観点・文書種別固有レビュー観点を渡す。
+   **Agent Aのfix_summaryや対話履歴は渡さない。**
+3. review-agentの出力（構造化された指摘）を一時ファイル（draft CSV）に書き出す。
+4. `scripts/review-management/dedupe.py`を実行し、既存指摘との決定的な重複を
+   除去する（一致すればCLOSEDからの再オープン、未一致は次の採番へ）。
+5. `scripts/review-management/assign_ids.py`を実行し、未一致の指摘に
+   `review_id`を採番して`reviews/$2/$3.review.csv`へ追記する。
+6. `scripts/review-management/validate_csv.py`を実行し、スキーマ違反
+   （カンマ混入・failure_scenario空欄・severity不正値等）がないか検証する。
+7. `.claude/skills/version-management/SKILL.md`の手順でコミットする
+   （`docs(review): $3 review v{N}`）。
+
+## 出力
+
+- 更新された`reviews/$2/$3.review.csv`
+- 新規追加された`review_id`一覧とSeverity内訳
+- レビュー観点のうち「確認したが問題なし」の一覧
+- `requires_human=yes`と判定された項目の一覧
+
+## 状態遷移
+
+`DESIGNING → REVIEWING`
+
+## エラー時処理
+
+- `validate_csv.py`が違反を検出した場合、CSVへの反映を中断し、
+  review-agentの出力をやり直させる（違反したままコミットしない）。

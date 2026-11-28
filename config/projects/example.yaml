@@ -1,0 +1,36 @@
+# プロジェクト固有設定のひな形。
+# 新しいプロジェクトで文書レビュー基盤を使うときは、このファイルをコピーして
+# config/projects/<project>.yaml を作り、値を書き換える。
+project: example
+display_name: サンプルプロジェクト
+
+glossary:
+  用語A: この用語のプロジェクト内での意味
+
+inputs:
+  phase1:
+    - docs/system-concept.md
+    - docs/system-requirements.md
+
+constraints:
+  - ここにプロジェクト固有の制約を書く（例: 既存モジュールXは無改修とする）
+
+max_iterations: 5
+
+# Overrides for scripts/quality-gate/loop_guard.py's non-max_iterations
+# thresholds. Omit a key to keep close-criteria-default.yaml's value.
+# These are ASSUMPTIONs (docs/ai-design-review-framework.md §1.3) and are
+# expected to be tuned once real iteration data exists for this project.
+loop_guard_overrides:
+  recurrence_threshold: 2
+  new_critical_high_same_section_threshold: 3
+
+severity_overrides:
+  # 例: 安全に影響する指摘はMediumでもHigh相当に引き上げる
+  safety_affecting: High
+
+document_defaults:
+  # このプロジェクトで主に扱う文書種別（新規文書作成時のデフォルト候補）
+  primary_document_types:
+    - system_architecture
+    - requirements_spec

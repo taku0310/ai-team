@@ -1,0 +1,11 @@
+document_type: communication_spec
+additional_dimensions:
+  - id: reconnection_behavior
+    name: 再接続時の状態整合性
+    prompt: 通信断からの再接続時に、送受信双方の状態がどう初期化・同期されるかが定義されているか。
+  - id: best_effort_scope
+    name: ベストエフォートの範囲の明確性
+    prompt: 「ベストエフォート」とする場合、何を保証し何を保証しないかが具体的に区別されているか。
+  - id: frame_size_limits
+    name: フレームサイズ・帯域の制約
+    prompt: メッセージ/フレームサイズの上限と、それを超えた場合の挙動が定義されているか。

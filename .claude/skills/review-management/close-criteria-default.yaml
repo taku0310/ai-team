@@ -1,0 +1,48 @@
+# Quality Gate 既定CLOSE条件（docs/ai-design-review-framework.md §7準拠）。
+# プロジェクト固有の閾値上書きは config/projects/<project>.yaml の
+# severity_overrides / max_iterations で行い、このファイル自体は変更しない。
+
+close_conditions:
+  - id: no_open_critical
+    description: severity=CriticalかつOPENの行が0件
+    rule: count(severity == "Critical" and status == "OPEN") == 0
+
+  - id: no_open_high
+    description: severity=HighかつOPENの行が0件
+    rule: count(severity == "High" and status == "OPEN") == 0
+
+  - id: medium_resolved_or_accepted
+    description: severity=Mediumの行はすべてCLOSEDまたはACCEPTED_RISK
+    rule: count(severity == "Medium" and status not in ["CLOSED", "ACCEPTED_RISK"]) == 0
+    accepted_risk_requires:
+      - human_identifier
+      - reason
+      - date
+
+  - id: no_dangling_fix_applied
+    description: FIX_APPLIEDまたはDISPUTEDのまま放置されている行が0件
+    rule: count(status in ["FIX_APPLIED", "DISPUTED"]) == 0
+
+  - id: requirement_coverage_100
+    description: traceability/<project>.csv上ですべてのREQ-IDに対応するDES-IDが最低1つ存在する
+    rule: count(req_id グループのうち全行でdes_idが空のもの) == 0
+
+  - id: ledger_transcribed
+    description: ledger.csvのOPEN_ISSUEエントリが本文の未確定事項節にすべて転記されている
+    rule: Agent Bのレビュー結果に基づく（決定的処理では判定不能。doc-review/SKILL.md参照）
+    verified_by: agent_b
+
+  - id: no_blocked_human
+    description: requires_human=yesの行がすべてACCEPTED_RISKまたはCLOSED
+    rule: count(requires_human == "yes" and status == "BLOCKED_HUMAN") == 0
+
+# Critical を ACCEPTED_RISK にする遷移は、Agent B にも権限を与えない。
+# 人間の識別子・理由・日付が必須であり、これはスクリプトレベルで強制する
+# (scripts/review-management/transition.py 参照)。
+critical_accepted_risk_requires_human_approval: true
+
+# 無限ループ対策の既定値(ASSUMPTION。実運用で調整することを前提とする)。
+loop_guard_defaults:
+  max_iterations: 5
+  recurrence_threshold: 2          # 同一指摘が連続でOPENに戻った回数
+  new_critical_high_same_section_threshold: 3  # 同一section内で新規Critical/Highが連続した回数

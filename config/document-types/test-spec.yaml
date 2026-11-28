@@ -1,0 +1,17 @@
+document_type: test_spec
+display_name: テスト仕様書
+template: test-spec.md.tmpl
+lens: test-spec.yaml
+required_sections:
+  - テスト対象と範囲
+  - テスト方針
+  - テストケース一覧
+  - 各テストケースの前提条件・手順・期待結果
+  - 対応する設計判断（DES-IDトレース）
+  - 未実施・保留テスト
+  - 未確定事項
+required_id_kinds:
+  - TEST
+recommended_id_kinds:
+  - DES
+  - REQ

@@ -1,0 +1,48 @@
+---
+description: FIX_APPLIED/DISPUTEDの行をAgent Bが再レビューし、CLOSED/OPEN/DISPUTE_ACCEPTED/DISPUTE_REJECTEDを判定する
+argument-hint: <document_type> <project> <document_filename>
+---
+
+# /re-review
+
+## 入力
+
+- `$1`: `document_type`
+- `$2`: `project`
+- `$3`: 対象設計書ファイル名
+
+## 実行Agent
+
+`review-agent`（Agent B）を独立したエージェント呼び出しとして起動する。
+
+## 手順
+
+1. `reviews/$2/$3.review.csv`から`status`が`FIX_APPLIED`または`DISPUTED`の行を
+   抽出する。0件なら終了。
+2. 各行について、`review_id`・`section`・`issue`・`failure_scenario`と、
+   該当セクションの新旧差分（`git diff <version_detected>..HEAD -- docs/$3.md`）
+   のみをreview-agentへ渡す。**`fix_summary`は渡さない。**
+3. review-agentに`re_review_verdict`
+   （`CONFIRMED_FIXED`/`STILL_PRESENT`/`PARTIALLY_FIXED`/`NEW_ISSUE_INTRODUCED`/
+   `DISPUTE_ACCEPTED`/`DISPUTE_REJECTED`）を判定させる。「対応されている」
+   とだけ書く判定は無効として突き返す（設計書の具体的な記述の引用を要求する）。
+4. 判定結果を`scripts/review-management/transition.py`に渡し、Status遷移を
+   適用する:
+   - `CONFIRMED_FIXED` または `DISPUTE_ACCEPTED` → `--actor agent_b --new-status CLOSED`
+   - `STILL_PRESENT` / `PARTIALLY_FIXED` / `DISPUTE_REJECTED` → `--actor agent_b --new-status OPEN`
+     （このとき`scripts/quality-gate/loop_guard.py`用のログに`REOPENED`イベントを
+     `reviews/$2/$3.iteration-log.csv`へ追記する）
+   - `NEW_ISSUE_INTRODUCED`が付随する場合、通常の新規指摘として`/review`と
+     同じ経路（dedupe → assign_ids）で追加し、severityがCritical/Highなら
+     `reviews/$2/$3.iteration-log.csv`へ`NEW_CRITICAL_HIGH`イベントを追記する。
+5. コミットする（`docs(review): $3 review v{N}`）。
+
+## 出力
+
+- 更新された`reviews/$2/$3.review.csv`
+- 更新された`reviews/$2/$3.iteration-log.csv`（該当する場合）
+- 判定結果のサマリー（CLOSED件数・再オープン件数・新規指摘件数）
+
+## 状態遷移
+
+`FIXING → RE_REVIEWING`

@@ -1,0 +1,18 @@
+document_type: detailed_design
+display_name: 詳細設計書
+template: detailed-design.md.tmpl
+lens: detailed-design.yaml
+required_sections:
+  - 対象範囲
+  - モジュール構成
+  - モジュールごとの入出力仕様
+  - 内部処理フロー
+  - 例外・エラー処理
+  - データ構造定義
+  - 基本設計書との対応（DES-IDトレース）
+  - 未確定事項
+required_id_kinds:
+  - DES
+recommended_id_kinds:
+  - REQ
+  - TEST

@@ -1,0 +1,48 @@
+---
+description: Quality Gate（CLOSE条件）を機械的に判定し、COMPLETED/BLOCKEDを決定する
+argument-hint: <project> <document_filename>
+---
+
+# /quality-gate
+
+## 入力
+
+- `$1`: `project`
+- `$2`: 対象設計書ファイル名
+
+## 実行主体
+
+LLMを使わない決定的処理（`scripts/quality-gate/`）。ただし条件6
+（ledger転記確認）はAgent Bの結果に依存する。
+
+## 手順
+
+1. `traceability-auditor`エージェントを起動し、
+   `scripts/traceability/check_coverage.py`の結果と意味理解ベースの
+   追加監査結果を得る。
+2. 直近の`/review`または`/re-review`の実行で、Agent Bが
+   ledger転記確認（`doc-review/SKILL.md`手順6）を完了しているか確認する。
+   完了していれば`--ledger-verified-by agent_b`を付与する。
+3. `scripts/quality-gate/evaluate.py --reviews reviews/$2.review.csv
+   --traceability traceability/<project>.csv --document $2.md
+   [--ledger-verified-by agent_b]` を実行する。
+4. `config/projects/$1.yaml`の`max_iterations`等を用いて
+   `scripts/quality-gate/loop_guard.py`も実行する。
+5. 両スクリプトが0（成功）を返せば`COMPLETED`、いずれかが1（失敗）を返せば
+   `BLOCKED`または継続（`FIXING`へ差し戻し）と判定する。
+   - `evaluate.py`の失敗理由に`requires_human`関連が含まれる場合は`BLOCKED`
+     （人間の判断待ち）。
+   - それ以外のCritical/High OPENが理由の場合は`REVIEWING`結果を
+     `FIXING`へ差し戻す（`/fix`を再度呼び出すよう案内する）。
+   - `loop_guard.py`が失敗を返した場合は理由に関わらず`BLOCKED`。
+
+## 出力
+
+- `evaluate.py`・`loop_guard.py`の実行結果（そのまま提示する。
+  「たぶん大丈夫」のような曖昧な言い換えをしない）
+- 判定: `COMPLETED` / `BLOCKED` / `継続（FIXINGへ差し戻し）`のいずれか
+- `BLOCKED`の場合、どの項目が人間の判断を待っているかの一覧
+
+## 状態遷移
+
+`RE_REVIEWING → QUALITY_GATE → (COMPLETED | BLOCKED | FIXING)`

@@ -1,0 +1,16 @@
+document_type: communication_spec
+display_name: 通信仕様書
+template: communication-spec.md.tmpl
+lens: communication-spec.yaml
+required_sections:
+  - 通信方式・プロトコル概要
+  - 接続構成
+  - メッセージ/フレーム形式
+  - タイミング・周期・タイムアウト
+  - 異常時・再接続時の挙動
+  - セキュリティ（該当する場合）
+  - 未確定事項
+required_id_kinds:
+  - DES
+recommended_id_kinds:
+  - REQ

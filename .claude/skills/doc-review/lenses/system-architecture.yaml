@@ -1,0 +1,17 @@
+document_type: system_architecture
+additional_dimensions:
+  - id: component_boundary
+    name: コンポーネント境界の妥当性
+    prompt: 各コンポーネントの責務が重複・欠落していないか。1コンポーネントに責務が集中しすぎていないか。
+  - id: mode_data_flow
+    name: 動作モード別データフローの明確性
+    prompt: 各動作モードで入力元・出力先・変換過程が明確に図示・記述されているか。
+  - id: failure_isolation
+    name: 障害分離
+    prompt: あるコンポーネントの障害が他のコンポーネント・全体プロセスに波及する経路がないか。
+  - id: timing_budget
+    name: タイミング予算の具体性
+    prompt: 周期・タイムアウト・遅延の許容値が具体的な数値または算出方法で示されているか。
+  - id: deployment_lifecycle
+    name: デプロイ・プロセスライフサイクル
+    prompt: 複数プロセス/コンテナで構成される場合、起動順序・監視・再起動の方針が示されているか。

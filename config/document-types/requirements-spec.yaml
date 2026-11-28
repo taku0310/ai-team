@@ -1,0 +1,14 @@
+document_type: requirements_spec
+display_name: 要求仕様書
+template: requirements-spec.md.tmpl
+lens: requirements-spec.yaml
+required_sections:
+  - システム目的
+  - 機能要求
+  - 非機能要求
+  - 制約条件
+  - 成功条件
+  - 今回対象外とする事項
+required_id_kinds:
+  - REQ
+recommended_id_kinds: []

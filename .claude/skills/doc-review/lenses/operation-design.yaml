@@ -1,0 +1,11 @@
+document_type: operation_design
+additional_dimensions:
+  - id: escalation_path
+    name: エスカレーション経路の明確性
+    prompt: 障害発生時に誰が・どの手段で・どのタイミングで対応するかが定義されているか。
+  - id: recovery_verifiability
+    name: 復旧手順の検証可能性
+    prompt: バックアップ・復旧手順が実際に実行可能な粒度で書かれ、検証方法が示されているか。
+  - id: monitoring_actionability
+    name: 監視項目の対応可能性
+    prompt: 各監視項目について、異常検知時に取るべきアクションが定義されているか。

@@ -1,0 +1,11 @@
+document_type: test_spec
+additional_dimensions:
+  - id: coverage_vs_requirements
+    name: 要求カバレッジ
+    prompt: すべてのREQ-ID・DES-IDに対応するテストケースが存在するか(traceability/<project>.csvと突合)。
+  - id: reproducibility
+    name: 再現性
+    prompt: テスト手順が誰が実行しても同じ結果を得られる粒度で書かれているか。
+  - id: negative_case_coverage
+    name: 異常系テストの網羅性
+    prompt: 正常系だけでなく、境界値・異常入力・障害注入のテストケースが含まれているか。

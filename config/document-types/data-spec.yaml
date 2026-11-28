@@ -1,0 +1,16 @@
+document_type: data_spec
+display_name: データ仕様書
+template: data-spec.md.tmpl
+lens: data-spec.yaml
+required_sections:
+  - データモデル概要
+  - エンティティ・項目定義
+  - 型・単位・範囲
+  - データの発生源と流通経路
+  - 保持期間・保存先
+  - データ整合性・検証ルール
+  - 未確定事項
+required_id_kinds:
+  - DES
+recommended_id_kinds:
+  - REQ
