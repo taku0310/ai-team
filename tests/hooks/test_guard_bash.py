@@ -66,6 +66,17 @@ def test_quoted_separators_and_heredoc_bodies_are_not_commands():
     assert guard_bash.check_command("sleep 1 & rm -rf /") is not None
 
 
+def test_more_dangerous_rm_targets():
+    for c in ["rm -rf ..", "rm -rf ../", "rm -rf ${HOME}/", "rm -rf ${HOME}/*", "rm -rf $HOME/*",
+              "rm -rf ~/*", "/bin/rm -rf /"]:
+        assert guard_bash.check_command(c) is not None, c
+
+
+def test_new_rm_targets_do_not_overblock():
+    for c in ["rm -rf ../build", "rm -rf ./..foo", "rm -rf $HOME/tmp/cache", "rm -rf ${HOME}/tmp"]:
+        assert guard_bash.check_command(c) is None, c
+
+
 def _git_repo(tmp_path, branch):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch, str(tmp_path)], check=True)

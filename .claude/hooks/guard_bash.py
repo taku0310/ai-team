@@ -20,7 +20,9 @@ import subprocess
 
 from hooklib import block, is_secret_path, read_input
 
-DANGEROUS_RM_TARGETS = {"/", "/*", "~", "~/", "~/*", "$HOME", "$HOME/", "${HOME}", ".", "./", "*", "./*"}
+DANGEROUS_RM_TARGETS = {"/", "/*", "~", "~/", "~/*", "$HOME", "$HOME/", "${HOME}", ".", "./", "*", "./*",
+    "..", "../", "${HOME}/", "${HOME}/*", "$HOME/*",
+}
 PROTECTED_BRANCHES = {"main", "master"}
 SEPARATORS = {";", "&&", "||", "|", "&", "|&", "\n", "(", ")"}
 PREFIXES = {"sudo", "command", "env", "nohup", "time", "exec"}
