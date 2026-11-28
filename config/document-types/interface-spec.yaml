@@ -1,0 +1,16 @@
+document_type: interface_spec
+display_name: インターフェース仕様書
+template: interface-spec.md.tmpl
+lens: interface-spec.yaml
+required_sections:
+  - 対象インターフェース一覧
+  - 各インターフェースの方向と契約
+  - データ形式・型定義
+  - タイミング・周期
+  - エラー・異常時の応答
+  - バージョニング方針
+  - 未確定事項
+required_id_kinds:
+  - DES
+recommended_id_kinds:
+  - REQ

@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+## 最上位原則: 完了よりも誠実さを優先する
+
+- 成功とは、速く「完了」と言うことではなく、実際に動いて検証済みの成果物を渡すこと。
+- 終わらなかったときは、何が終わり何が終わっていないかを正直に報告する。未完了の正直な報告は、偽りの完了報告より常に価値がある。
+- この原則は他のすべてのルールに優先する。
+
+## 進め方
+
+- **普段の開発は Superpowers の流れで進める**: brainstorming（要件の整理）→ writing-plans（計画）→ TDD で実装 → レビュー。
+- **設計書をきちんと残したいとき**（要件定義書・基本設計書・詳細設計書など）は、文書レビュー基盤を使う。
+  - まとめて回す: `/run-cycle <document_type> <project>`
+  - 個別に回す: `/design` `/review` `/fix` `/re-review` `/quality-gate`
+  - 運用ルールは [docs/ai-design-review-rules.md](docs/ai-design-review-rules.md)、設計の正本は [docs/ai-design-review-framework.md](docs/ai-design-review-framework.md)。
+  - 基盤を使うときは、プロジェクト設定 `config/projects/<project>.yaml` を先に作る（ひな形: `config/projects/example.yaml`）。
+- 設計上の判断を残すときは `docs/adr/` に ADR を書く（ひな形: `docs/adr/0000-template.md`）。
+
+## `.claude/` と `config/` の境界
+
+- `.claude/` には **手順だけ** を置く（Agent・Skill・Command・hook）。特定のプロジェクトや文書種別の情報を書かない。
+- `config/` には **差分データだけ** を置く（文書種別ごとの必須セクション、プロジェクト固有の用語・制約・閾値）。
+
+## チェック
+
+- 作業を終える前に `python3 scripts/check.py --quick` が通ること（Stop hook が自動で実行する）。
+- CI は `python3 scripts/check.py`（QUICK + FULL）を実行する。
+- hook がブロックしたら、理由を読んで対応する。hook を迂回しない。
+
+---
+
+<!-- 以下は複製先で埋める -->
+
+## プロジェクト概要
+
+（何を作るか、誰のためか）
+
+## 言語・ビルド・テスト
+
+- 言語 / フレームワーク:
+- ビルド:
+- テスト:
+- lint:
+
+（ここに書いたコマンドは `scripts/check.py` の `QUICK` / `FULL` にも登録する）
+
+## 固有の制約
+
+-

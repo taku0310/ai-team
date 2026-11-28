@@ -1,0 +1,51 @@
+import sys
+from pathlib import Path
+
+import check_docs
+from conftest import REPO_ROOT, run_hook
+
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+from qframework import REVIEW_CSV_COLUMNS  # noqa: E402
+
+
+def test_valid_review_csv_passes(tmp_path):
+    (tmp_path / "reviews").mkdir()
+    csv = tmp_path / "reviews" / "x.review.csv"
+    csv.write_text(",".join(REVIEW_CSV_COLUMNS) + "\n")
+    assert check_docs.check_file(csv, tmp_path) is None
+
+
+def test_invalid_review_csv_reports(tmp_path):
+    (tmp_path / "reviews").mkdir()
+    csv = tmp_path / "reviews" / "x.review.csv"
+    csv.write_text("wrong,header\n1,2\n")
+    assert check_docs.check_file(csv, tmp_path) is not None
+
+
+def test_broken_config_yaml_reports(tmp_path):
+    (tmp_path / "config" / "projects").mkdir(parents=True)
+    y = tmp_path / "config" / "projects" / "bad.yaml"
+    y.write_text("key: [unsupported\n")
+    assert check_docs.check_file(y, tmp_path) is not None
+
+
+def test_valid_config_yaml_passes(tmp_path):
+    (tmp_path / "config" / "projects").mkdir(parents=True)
+    y = tmp_path / "config" / "projects" / "ok.yaml"
+    y.write_text("project: ok\nmax_iterations: 5\n")
+    assert check_docs.check_file(y, tmp_path) is None
+
+
+def test_other_files_ignored(tmp_path):
+    f = tmp_path / "src.py"
+    f.write_text("x")
+    assert check_docs.check_file(f, tmp_path) is None
+
+
+def test_ignores_paths_outside_repo(tmp_path):
+    assert check_docs.check_file(Path("/nonexistent/reviews/a.review.csv"), tmp_path) is None
+    assert check_docs.check_file(tmp_path / "reviews" / "missing.review.csv", tmp_path) is None
+
+
+def test_malformed_input_allows():
+    assert run_hook("check_docs", "").returncode == 0

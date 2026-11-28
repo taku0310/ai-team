@@ -1,0 +1,11 @@
+document_type: data_spec
+additional_dimensions:
+  - id: type_boundary_consistency
+    name: 型・粒度の境界一貫性
+    prompt: 複数の情報源から合成される項目について、型やビット/バイト境界をまたいだ矛盾がないか。
+  - id: retention_policy
+    name: 保持期間・削除方針
+    prompt: 各データの保持期間・削除条件が定義されているか。個人情報等が含まれる場合の扱いが明確か。
+  - id: source_of_truth
+    name: 単一の真実源
+    prompt: 同じ情報が複数箇所で重複管理され、不整合が生じる余地がないか。

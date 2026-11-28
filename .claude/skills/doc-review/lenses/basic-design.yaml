@@ -1,0 +1,8 @@
+document_type: basic_design
+additional_dimensions:
+  - id: req_to_component_mapping
+    name: 要求とコンポーネントの対応
+    prompt: 各主要コンポーネントがどの要求(REQ-ID)に応えているかが辿れるか。
+  - id: design_granularity
+    name: 設計粒度の一貫性
+    prompt: 基本設計として適切な抽象度が保たれ、詳細設計に属する内容が混入していないか。

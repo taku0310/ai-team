@@ -1,0 +1,11 @@
+document_type: interface_spec
+additional_dimensions:
+  - id: contract_symmetry
+    name: 契約の対称性
+    prompt: インターフェースの両端(送信側/受信側)で前提としているデータ形式・単位が一致しているか。
+  - id: versioning_compat
+    name: バージョニングと後方互換性
+    prompt: インターフェース変更時に既存の利用者に与える影響が考慮されているか。
+  - id: timeout_definition
+    name: タイムアウトの定義
+    prompt: 各インターフェース呼び出しの応答待ち上限と、超過時の挙動が定義されているか。

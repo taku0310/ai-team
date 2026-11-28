@@ -1,0 +1,23 @@
+document_type: system_architecture
+display_name: システムアーキテクチャ設計書
+template: system-architecture.md.tmpl
+lens: system-architecture.yaml
+required_sections:
+  - 設計方針
+  - 全体構成コンポーネント
+  - コンポーネント関連図
+  - 実I/O・仮想I/O等の抽象化設計案の比較（該当する場合）
+  - 動作モードとデータフロー
+  - I/O連携機構またはコンポーネント間連携方式
+  - スキャン予算またはタイミング設計
+  - 障害時の挙動
+  - プロセスライフサイクル/デプロイ設計
+  - モード切替方式
+  - 「無改修」等の変更範囲の適用範囲
+  - 新規開発が必要な要素
+  - 残課題・リスク
+  - まとめ
+required_id_kinds:
+  - DES
+recommended_id_kinds:
+  - REQ

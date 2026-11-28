@@ -1,0 +1,11 @@
+document_type: detailed_design
+additional_dimensions:
+  - id: basic_design_trace
+    name: 基本設計書とのトレース
+    prompt: 各モジュールの詳細設計が対応するDES-ID(基本設計書)まで辿れるか。
+  - id: exception_completeness
+    name: 例外処理の網羅性
+    prompt: 正常系だけでなく、想定される異常入力・異常状態への対応が定義されているか。
+  - id: implementation_readiness
+    name: 実装着手可能性
+    prompt: この詳細設計だけを見て実装者が仕様を推測せずに実装できるレベルの具体性があるか。

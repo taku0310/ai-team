@@ -1,0 +1,16 @@
+document_type: basic_design
+display_name: 基本設計書
+template: basic-design.md.tmpl
+lens: basic-design.yaml
+required_sections:
+  - 設計方針
+  - 機能一覧と概要
+  - 主要コンポーネント構成
+  - データフロー概要
+  - 外部インターフェース概要
+  - 非機能要件への対応方針
+  - 未確定事項
+required_id_kinds:
+  - DES
+recommended_id_kinds:
+  - REQ

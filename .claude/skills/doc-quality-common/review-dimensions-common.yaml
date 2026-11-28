@@ -1,0 +1,59 @@
+# 共通レビュー観点（すべての文書種別に適用する）。
+# 文書種別固有の追加観点は .claude/skills/doc-review/lenses/<type>.yaml に置く。
+# このファイルは完全共通層であり、文書種別・プロジェクトを理由に変更しない。
+
+dimensions:
+  - id: requirement_consistency
+    name: 要求との整合性
+    prompt: 文書内の記述が要求仕様(REQ-ID)と矛盾していないか。REQ-IDを辿って確認する。
+  - id: completeness
+    name: 完全性
+    prompt: 文書種別の必須セクション(config/document-types/<type>.yaml)がすべて存在するか。
+  - id: consistency
+    name: 一貫性
+    prompt: 章をまたいだ記述に矛盾がないか(例:Aでは無改修と言いながらBでは変更が必要と読める)。
+  - id: accuracy
+    name: 正確性
+    prompt: 入力資料(FACT/REFERENCE)の引用が正確か。
+  - id: ambiguity
+    name: 曖昧性
+    prompt: 実装者によって解釈が分かれる曖昧な表現がないか。
+  - id: feasibility
+    name: 実現可能性
+    prompt: 提案された設計が実際に実装可能か。技術的な障壁を検討したか。
+  - id: maintainability
+    name: 保守性
+    prompt: 将来の変更・拡張時に影響範囲が把握しやすい構造か。
+  - id: extensibility
+    name: 拡張性
+    prompt: 将来の要求追加に対して、既存の構造を壊さず拡張できるか。
+  - id: security
+    name: セキュリティ
+    prompt: 外部入力・信頼境界・権限分離が考慮されているか。
+  - id: performance
+    name: 性能
+    prompt: 性能・タイミング要件が定義され、その実現性が検討されているか。
+  - id: reliability
+    name: 信頼性
+    prompt: 障害が発生しても致命的な状態にならない設計か。
+  - id: failure_mode
+    name: 障害時動作
+    prompt: 主要コンポーネントが停止・タイムアウトした場合の挙動が定義されているか。
+  - id: error_handling
+    name: エラー処理
+    prompt: 異常系の入力・状態に対する扱いが定義されているか。
+  - id: interface
+    name: インターフェース
+    prompt: コンポーネント間のデータの形式・単位・タイミングが曖昧でないか。
+  - id: data_integrity
+    name: データ整合性
+    prompt: データの発生源・変換・保存の過程で整合性が崩れる余地がないか。
+  - id: traceability
+    name: トレーサビリティ
+    prompt: REQ/DES/TESTの対応関係がtraceability/<project>.csvと矛盾しないか。
+  - id: testability
+    name: テスト可能性
+    prompt: 設計の各要素が検証可能な形で記述されているか。
+  - id: operability
+    name: 運用可能性
+    prompt: 運用時に必要な監視・ログ・復旧手順が考慮されているか。

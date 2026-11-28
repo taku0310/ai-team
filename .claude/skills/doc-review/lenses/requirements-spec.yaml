@@ -1,0 +1,14 @@
+document_type: requirements_spec
+additional_dimensions:
+  - id: req_atomicity
+    name: 要求の原子性
+    prompt: 1つのREQ-IDに複数の独立した要求が混在していないか。
+  - id: req_verifiability
+    name: 要求の検証可能性
+    prompt: 各要求が「満たされたかどうか」を客観的に判定できる形で書かれているか。
+  - id: req_conflict
+    name: 要求間の矛盾
+    prompt: 複数の要求が同時に満たせない組み合わせになっていないか。
+  - id: scope_boundary
+    name: スコープ境界の明確性
+    prompt: 「対象外とする事項」が実際の要求と矛盾せず、境界が明確か。

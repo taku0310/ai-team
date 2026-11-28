@@ -1,0 +1,16 @@
+document_type: operation_design
+display_name: 運用設計書
+template: operation-design.md.tmpl
+lens: operation-design.yaml
+required_sections:
+  - 運用方針
+  - 監視項目
+  - ログ・記録方針
+  - 障害対応手順
+  - バックアップ・復旧手順
+  - 定期メンテナンス
+  - 未確定事項
+required_id_kinds:
+  - DES
+recommended_id_kinds:
+  - REQ
