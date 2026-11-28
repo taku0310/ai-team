@@ -2,8 +2,11 @@ name: ci
 
 on:
   push:
-    branches: ["**"]
+    branches: ["main"]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   check:
