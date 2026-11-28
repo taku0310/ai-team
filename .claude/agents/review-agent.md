@@ -15,8 +15,8 @@ tools: Read, Glob, Grep, Bash
 
 - `.claude/skills/doc-quality-common/SKILL.md`（および配下のファイル）
 - `.claude/skills/doc-review/SKILL.md`
-- `.claude/skills/doc-review/lenses/<document_type>.yaml`（文書種別固有のレビュー観点）
-- `config/document-types/<document_type>.yaml`
+- 文書種別設定の yaml の `lens:` 欄が指す `.claude/skills/doc-review/lenses/` のファイル（文書種別固有のレビュー観点）
+- `config/document-types/` のうち `document_type: <document_type>` と書かれた yaml（ファイル名はハイフン表記。例: `requirements_spec` → `requirements-spec.yaml`）
 - `config/projects/<project>.yaml`
 
 # 入力として渡されるもの
@@ -54,7 +54,7 @@ tools: Read, Glob, Grep, Bash
 
 # 追加のレビュー観点（document_type 固有）
 
-`.claude/skills/doc-review/lenses/<document_type>.yaml` に注入された観点を追加すること。
+文書種別設定の `lens:` 欄が指すレンズに注入された観点を追加すること。
 
 # 指摘の基準
 

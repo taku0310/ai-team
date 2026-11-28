@@ -13,7 +13,7 @@ tools: Read, Write, Edit, Bash, Glob, Grep
 
 - `.claude/skills/doc-quality-common/SKILL.md`（および配下の info-classification.md / id-scheme.md / severity-rubric.md）
 - `.claude/skills/doc-design/SKILL.md`
-- `config/document-types/<document_type>.yaml`（対象文書種別の設定）
+- `config/document-types/` のうち `document_type: <document_type>` と書かれた yaml（ファイル名はハイフン表記。例: `requirements_spec` → `requirements-spec.yaml`）（対象文書種別の設定）
 - `config/projects/<project>.yaml`（対象プロジェクトの設定）
 
 # 入力として渡されるもの
@@ -26,8 +26,8 @@ tools: Read, Write, Edit, Bash, Glob, Grep
 
 # あなたの責務
 
-1. 入力資料に基づき、`document_type` に対応する `config/document-types/<type>.yaml`
-   の必須セクションと `.claude/skills/doc-design/templates/<type>.md.tmpl` を満たす
+1. 入力資料に基づき、`document_type` に対応する文書種別設定の yaml の必須セクションと、
+   その yaml の `template:` 欄が指す `.claude/skills/doc-design/templates/` のテンプレートを満たす
    設計書を作成、または既存設計書をレビュー指摘に基づき修正する。
 2. 記述する情報はすべて `info-classification.md` の6分類
    （FACT / REQUIREMENT / ASSUMPTION / DECISION / OPEN_ISSUE / REFERENCE）

@@ -38,7 +38,7 @@ Quality Gate         … /quality-gate $2 <document>
      **この状態からは自動的に先へ進まない。**
    - それ以外（Critical/High OPENが残っている） → 5へ。
 5. `iteration += 1`。`scripts/quality-gate/loop_guard.py --log
-   reviews/<document>.iteration-log.csv --current-iteration <iteration>
+   reviews/$2/<document>.iteration-log.csv --current-iteration <iteration>
    --project $2` を実行する（閾値は`--project`経由で
    `config/projects/$2.yaml`から解決され、そこに無ければ
    `close-criteria-default.yaml`の既定値が使われる。ハードコードされた
@@ -51,7 +51,7 @@ Quality Gate         … /quality-gate $2 <document>
 ## 無限ループ対策との連携
 
 - 各イテレーションで`FIX_APPLIED → OPEN`の再オープンが発生したら
-  `reviews/<document>.iteration-log.csv`に`REOPENED`イベントを追記する
+  `reviews/$2/<document>.iteration-log.csv`に`REOPENED`イベントを追記する
   （`/re-review`が実施する）。
 - 新規のCritical/High指摘が発生したら`NEW_CRITICAL_HIGH`イベントを追記する。
 - `loop_guard.py`がこれらのログを参照し、`BLOCKED`にすべきか判定する。

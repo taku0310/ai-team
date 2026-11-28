@@ -23,15 +23,16 @@ LLMを使わない決定的処理（`scripts/quality-gate/`）。ただし条件
 2. 直近の`/review`または`/re-review`の実行で、Agent Bが
    ledger転記確認（`doc-review/SKILL.md`手順6）を完了しているか確認する。
    完了していれば`--ledger-verified-by agent_b`を付与する。
-3. `scripts/quality-gate/evaluate.py --reviews reviews/$2.review.csv
+3. `scripts/quality-gate/evaluate.py --reviews reviews/$1/$2.review.csv
    --traceability traceability/<project>.csv --document $2.md
    [--ledger-verified-by agent_b]` を実行する。
 4. `config/projects/$1.yaml`の`max_iterations`等を用いて
    `scripts/quality-gate/loop_guard.py`も実行する。
 5. 両スクリプトが0（成功）を返せば`COMPLETED`、いずれかが1（失敗）を返せば
    `BLOCKED`または継続（`FIXING`へ差し戻し）と判定する。
-   - `evaluate.py`の失敗理由に`requires_human`関連が含まれる場合は`BLOCKED`
-     （人間の判断待ち）。
+   - `evaluate.py`の失敗理由に`requires_human`関連が含まれる場合、または
+     レビューCSVに`requires_human=yes`で`CLOSED`/`ACCEPTED_RISK`でない行が残っている場合は`BLOCKED`
+     （人間の判断待ち。`/run-cycle`の手順4と同じ基準で、`status=OPEN`のままでも該当する）。
    - それ以外のCritical/High OPENが理由の場合は`REVIEWING`結果を
      `FIXING`へ差し戻す（`/fix`を再度呼び出すよう案内する）。
    - `loop_guard.py`が失敗を返した場合は理由に関わらず`BLOCKED`。

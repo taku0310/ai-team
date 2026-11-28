@@ -17,9 +17,9 @@ Agent Aが技術文書を作成・修正する際の汎用手順。**文書種�
 ## 手順（新規作成モード）
 
 1. `config/projects/<project>.yaml` を読み、用語集・制約・入力資料一覧を把握する。
-2. `config/document-types/<document_type>.yaml` を読み、必須セクション・
+2. `config/document-types/` のうち `document_type: <document_type>` と書かれた yaml（ファイル名はハイフン表記。例: `requirements_spec` → `requirements-spec.yaml`） を読み、必須セクション・
    必須ID種別を把握する。
-3. `templates/<document_type>.md.tmpl` を読み、章立ての雛形を確認する
+3. その yaml の `template:` 欄が指す `templates/` のファイルを読み、章立ての雛形を確認する
    （雛形は骨格のみであり、内容はプロジェクトごとに変わる）。
 4. 入力資料を精読し、`info-classification.md`の判定フローチャートに従って
    各記述をFACT/REQUIREMENT/ASSUMPTION/DECISION/OPEN_ISSUE/REFERENCEに分類する。

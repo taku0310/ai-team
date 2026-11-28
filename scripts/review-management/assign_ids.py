@@ -4,7 +4,7 @@
 Agent B never assigns review_id itself (docs/ai-design-review-framework.md
 §2.3: ID issuance is Review Management's job, kept deterministic). This
 script takes a "draft" CSV of new findings (no review_id yet) and appends
-them to reviews/<document>.review.csv with freshly assigned, never-reused
+them to reviews/<project>/<document>.review.csv with freshly assigned, never-reused
 IDs.
 
 Draft CSV columns (no header row differences allowed, same comma rule):
@@ -15,7 +15,7 @@ Draft CSV columns (no header row differences allowed, same comma rule):
 Usage:
     python3 scripts/review-management/assign_ids.py \
         --draft /tmp/new_findings.csv \
-        --target reviews/system-architecture.review.csv
+        --target reviews/example/system-architecture.review.csv
 """
 from __future__ import annotations
 

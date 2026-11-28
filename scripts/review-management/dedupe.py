@@ -18,7 +18,7 @@ Behavior:
 Usage:
     python3 scripts/review-management/dedupe.py \
         --draft /tmp/new_findings.csv \
-        --target reviews/system-architecture.review.csv \
+        --target reviews/example/system-architecture.review.csv \
         --unmatched-out /tmp/unmatched.csv
 """
 from __future__ import annotations

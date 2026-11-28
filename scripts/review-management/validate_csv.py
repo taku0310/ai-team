@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Validate reviews/<document>.review.csv against the framework's schema.
+"""Validate reviews/<project>/<document>.review.csv against the framework's schema.
 
 Deterministic, non-LLM. Exit code 0 = valid, 1 = violations found.
 
 Usage:
-    python3 scripts/review-management/validate_csv.py reviews/<document>.review.csv
+    python3 scripts/review-management/validate_csv.py reviews/<project>/<document>.review.csv
 """
 from __future__ import annotations
 

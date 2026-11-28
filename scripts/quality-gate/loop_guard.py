@@ -9,7 +9,7 @@ REVIEWING cycle must move to BLOCKED instead of continuing, based on:
     >= new_critical_high_same_section_threshold consecutive iterations
 
 The /run-cycle command is responsible for appending one row to the log
-per iteration (see reviews/<document>.iteration-log.csv format below).
+per iteration (see reviews/<project>/<document>.iteration-log.csv format below).
 This script never runs Agent A/B itself; it only inspects the log.
 
 Iteration log CSV columns (append-only, one row per notable event):
@@ -33,12 +33,12 @@ default file.
 
 Usage:
     python3 scripts/quality-gate/loop_guard.py \
-        --log reviews/system-architecture.iteration-log.csv \
+        --log reviews/example/system-architecture.iteration-log.csv \
         --current-iteration 3 \
         --project example
     # or, to bypass config entirely:
     python3 scripts/quality-gate/loop_guard.py \
-        --log reviews/system-architecture.iteration-log.csv \
+        --log reviews/example/system-architecture.iteration-log.csv \
         --current-iteration 3 \
         --max-iterations 5 --recurrence-threshold 2 --new-critical-high-threshold 3
 """

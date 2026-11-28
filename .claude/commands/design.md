@@ -19,7 +19,7 @@ argument-hint: <document_type> <project> [document_filename]
 
 - `.claude/skills/doc-quality-common/`
 - `.claude/skills/doc-design/`
-- `config/document-types/$1.yaml`
+- `config/document-types/` のうち `document_type: $1` と書かれた yaml（ファイル名はハイフン表記。例: `requirements_spec` → `requirements-spec.yaml`）。テンプレートはその `template:` 欄で決まる
 - `config/projects/$2.yaml`
 
 ## 手順

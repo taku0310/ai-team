@@ -15,7 +15,7 @@ regardless of severity (docs/ai-design-review-framework.md §7.1/§7.2).
 
 Usage:
     python3 scripts/review-management/transition.py \
-        --target reviews/system-architecture.review.csv \
+        --target reviews/example/system-architecture.review.csv \
         --review-id REV-003 \
         --actor agent_a \
         --new-status FIX_APPLIED \

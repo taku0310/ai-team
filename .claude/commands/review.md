@@ -20,13 +20,13 @@ argument-hint: <document_type> <project> <document_filename>
 
 - `.claude/skills/doc-quality-common/`
 - `.claude/skills/doc-review/`
-- `.claude/skills/doc-review/lenses/$1.yaml`
-- `config/document-types/$1.yaml`
+- `config/document-types/` のうち `document_type: $1` と書かれた yaml（ファイル名はハイフン表記。例: `requirements_spec` → `requirements-spec.yaml`）
+- その yaml の `lens:` 欄が指す `.claude/skills/doc-review/lenses/` のファイル
 - `config/projects/$2.yaml`
 
 ## 手順
 
-1. 対象設計書の現在のgitコミットSHAを`git rev-parse --short HEAD -- docs/$3.md`
+1. 対象設計書の現在のgitコミットSHAを`git log -1 --format=%h -- docs/$3.md`（そのファイルを最後に変えたコミット）
    相当で取得する（`version_detected`として使う）。
 2. review-agentへ、設計書本文・入力資料・`docs/$3.ledger.csv`・
    `traceability/<project>.csv`・共通レビュー観点・文書種別固有レビュー観点を渡す。

@@ -15,7 +15,7 @@ Agent Bが技術文書をレビューする際の汎用手順。**文書種別�
 
 ## 手順（初回レビュー）
 
-1. `review-dimensions-common.yaml`（共通18観点）と`lenses/<document_type>.yaml`
+1. `review-dimensions-common.yaml`（共通18観点）と文書種別設定の `lens:` 欄が指す `lenses/` のファイル
    （文書種別固有観点）を読み込む。
 2. 対象文書・入力資料・`docs/<document>.ledger.csv`・`traceability/<project>.csv`を読む。
    **Agent Aの対話履歴・設計意図の説明は参照しない**（渡されていないため
