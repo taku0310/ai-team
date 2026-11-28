@@ -35,19 +35,7 @@ def test_validate_reviews_detects_invalid_csv(tmp_path):
     assert _run("validate_reviews.py", tmp_path).returncode == 1
 
 
-def test_project_names_found(tmp_path):
-    (tmp_path / "a.md").write_text("This mentions SoftPLC here\n")
-    r = _run("check_no_project_names.py", tmp_path)
-    assert r.returncode == 1 and "a.md:1" in r.stdout
-
-
-def test_project_names_ignored_in_superpowers(tmp_path):
-    (tmp_path / "docs" / "superpowers").mkdir(parents=True)
-    (tmp_path / "docs" / "superpowers" / "x.md").write_text("softplc\n")
-    assert _run("check_no_project_names.py", tmp_path).returncode == 0
-
-
 def test_base_repo_is_clean():
-    for script in ("validate_configs.py", "validate_reviews.py", "check_no_project_names.py"):
+    for script in ("validate_configs.py", "validate_reviews.py"):
         r = _run(script, REPO_ROOT)
         assert r.returncode == 0, (script, r.stdout, r.stderr)

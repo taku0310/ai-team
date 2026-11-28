@@ -15,7 +15,7 @@ NAMES = ["softplc", "soft-program-app", "digital-twin", "ethernet", "opener", "æ
 PATTERN = re.compile("|".join(re.escape(n) for n in NAMES), re.IGNORECASE)
 SKIP_DIRS = {".git", ".superpowers", "__pycache__"}
 SKIP_PREFIXES = (("docs", "superpowers"),)
-SKIP_FILES = {("scripts", "ci", "check_no_project_names.py"), ("tests", "hooks", "test_ci_scripts.py")}
+SKIP_FILES = {("scripts", "ci", "check_no_project_names.py"), ("tests", "hooks", "test_project_names.py")}
 
 
 def _skipped(rel: Path) -> bool:
