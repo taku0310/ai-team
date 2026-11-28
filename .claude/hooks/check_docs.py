@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""PostToolUse(Edit|Write) hook: validates review CSVs and config YAML right after they are edited.
+
+- reviews/**/*.csv   -> scripts/review-management/validate_csv.py
+- config/**/*.yaml   -> scripts/simple_yaml.load_simple_yaml
+Violations go back to Claude (exit 2) so it fixes them immediately. Any other file is ignored.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from hooklib import block, read_input
+
+SCRIPTS_DIR = Path(__file__).resolve().parents[2] / "scripts"
+
+
+def _relative(path: Path, repo_root: Path) -> Path | None:
+    try:
+        return path.resolve().relative_to(repo_root.resolve())
+    except ValueError:
+        return None
+
+
+def check_file(path: Path, repo_root: Path) -> str | None:
+    rel = _relative(path, repo_root)
+    if rel is None or not path.is_file() or not rel.parts:
+        return None
+    top = rel.parts[0]
+    if top == "reviews" and path.suffix == ".csv":
+        r = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "review-management" / "validate_csv.py"), str(path)],
+            capture_output=True,
+            text=True,
+        )
+        if r.returncode != 0:
+            return f"レビューCSV {rel} が形式に違反しています。直してください:\n{(r.stderr or r.stdout).strip()}"
+    elif top == "config" and path.suffix in {".yaml", ".yml"}:
+        sys.path.insert(0, str(SCRIPTS_DIR))
+        from simple_yaml import load_simple_yaml
+
+        try:
+            load_simple_yaml(path)
+        except Exception as e:  # noqa: BLE001 - any parse failure is a violation
+            return f"設定ファイル {rel} を読み込めません（simple_yaml で扱えない書き方です）。直してください: {e}"
+    return None
+
+
+def main() -> None:
+    data = read_input()
+    if not data:
+        return
+    file_path = (data.get("tool_input") or {}).get("file_path")
+    if not isinstance(file_path, str):
+        return
+    repo_root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    reason = check_file(Path(file_path), repo_root)
+    if reason:
+        block(reason)
+
+
+if __name__ == "__main__":
+    main()
