@@ -318,7 +318,7 @@
     - 引数: `--root`（既定はリポジトリのルート）、`--out`（既定は `<root>/build/dashboard.html`）
     - 出力先のパスと警告を標準出力に表示する。警告があっても `0` を返す。
 
-- [ ] **Step 1: 失敗するテストを書く**（`Dashboard` は手で組み立てる）
+- [x] **Step 1: 失敗するテストを書く**（`Dashboard` は手で組み立てる）
   - `test_render_sections_in_order`: `"目的"`、`"成果"`、`"課題"`、`"リスク"` の見出しが、この順に現れる。
   - `test_render_escapes_text`: コミットの件名を `<script>alert(1)</script> & "x"` にしても、HTML に `<script>alert` が含まれず、`&lt;script&gt;` が含まれる。
   - `test_render_no_external_resources`: `src="http`、`href="http`、`@import`、`<script src` のどれも含まない。
@@ -331,11 +331,11 @@
   - `test_render_gate_label`: `GATE_PASS_EXCEPT_LEDGER` の文書があると、その文言がそのまま出る。`>合格<` だけの表示は出ない。
   - `test_build_writes_file`: `tmp_path` を `--root` にして `main` を呼ぶと、`build/dashboard.html` ができて、`0` を返す。
 
-- [ ] **Step 2: テストが失敗することを確かめる**
+- [x] **Step 2: テストが失敗することを確かめる**
   Run: `python3 tests/run_tests.py tests/dashboard`
   Expected: 新しいテストが FAIL
 
-- [ ] **Step 3: `render` を実装する**
+- [x] **Step 3: `render` を実装する**
   - 画面の並びは、設計書の「画面」のとおりにする。
     1. 見出し
     2. 警告
@@ -353,13 +353,13 @@
   - 各欄に、どのファイルから取ったかを小さく添える。
   - 直近のコミットの一覧は 15 件までにする。
 
-- [ ] **Step 4: `build.py` を書き、`check.py` と `.gitignore` を変える**
+- [x] **Step 4: `build.py` を書き、`check.py` と `.gitignore` を変える**
 
-- [ ] **Step 5: テストが通ることを確かめる**
+- [x] **Step 5: テストが通ることを確かめる**
   Run: `python3 scripts/check.py --quick`
   Expected: 全件 PASS
 
-- [ ] **Step 6: このリポジトリで実際に生成して、目で確かめる**
+- [x] **Step 6: このリポジトリで実際に生成して、目で確かめる**
   - Run: `python3 scripts/dashboard/build.py`
   - Expected: `build/dashboard.html` ができる。
   - 確かめる内容（ブラウザのスクリーンショットで見る）:
@@ -367,7 +367,7 @@
     - personal-dev-base に「チェックが古い可能性あり」が出ている。
     - ライトモードとダークモードの両方で読める。
 
-- [ ] **Step 7: コミットする**（`ダッシュボードの HTML を生成する`）
+- [x] **Step 7: コミットする**（`ダッシュボードの HTML を生成する`）
 
 ### Task 5: `/dashboard` コマンドと運用ルール
 
