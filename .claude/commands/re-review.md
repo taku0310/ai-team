@@ -17,8 +17,9 @@ argument-hint: <document_type> <project> <document_filename>
 
 ## 手順
 
-1. `reviews/$2/$3.review.csv`から`status`が`FIX_APPLIED`または`DISPUTED`の行を
-   抽出する。0件なら終了。
+1. `scripts/review-management/list_open.py --reviews reviews/$2/$3.review.csv
+   --document $3.md --purpose re-review`で、`status`が`FIX_APPLIED`または`DISPUTED`の行を
+   抽出する（`fix_summary`は出力されない）。0件なら終了。
 2. 各行について、`review_id`・`section`・`issue`・`failure_scenario`と、
    該当セクションの新旧差分（`git diff <version_detected>..HEAD -- docs/$3.md`）
    のみをreview-agentへ渡す。**`fix_summary`は渡さない。**

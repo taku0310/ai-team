@@ -25,7 +25,7 @@ test-spec 等）やプロジェクトが変わっても、このSKILLの内容�
    ASSUMPTION/OPEN_ISSUEのみを`docs/<document>.ledger.csv`にも記録する
    （本文とサイドファイルの両方に存在させ、Agent Bが不整合を検出できるようにする）。
 3. **ID体系の一貫性**: `id-scheme.md`の採番規則から外れたIDを発行しない。
-   採番はAgent A（DES-ID）・Agent B / Review Management（REV-ID）・
+   採番はAgent A（DES-ID）・Review Management（REV-ID。`/review`コマンドが`assign_ids.py`を呼ぶ）・
    Traceability Auditorがそれぞれ担当領域を持つ（`id-scheme.md`参照）。
 4. **Severityの一貫性**: `severity-rubric.md`の5段階（Critical/High/Medium/Low/Info）
    以外の語彙（Major, Minor, Suggestion等）を使わない。

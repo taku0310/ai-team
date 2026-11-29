@@ -37,11 +37,11 @@
 
 ### Task 4: 手順書の残りの食い違い
 
-- [ ] Step 1: 採番の担当を `/review` コマンドに統一する（doc-review SKILL）
-- [ ] Step 2: 初回レビューにも ledger の転記確認を入れる
-- [ ] Step 3: category の値の一覧（観点の id）を定め、`validate_csv.py --document-type` で検査する
-- [ ] Step 4: OPEN の指摘を取り出すスクリプト `list_open.py`
-- [ ] Step 5: ledger CSV の検証スクリプト `validate_ledger.py` と、編集直後の hook での検査
+- [x] Step 1: 採番の担当を `/review` コマンドに統一する（doc-review SKILL）
+- [x] Step 2: 初回レビューにも ledger の転記確認を入れる
+- [x] Step 3: category の値の一覧（観点の id）を定め、`validate_csv.py --document-type` で検査する
+- [x] Step 4: OPEN の指摘を取り出すスクリプト `list_open.py`
+- [x] Step 5: ledger CSV の検証スクリプト `validate_ledger.py` と、編集直後の hook での検査
 
 ### Task 5: 目的とリスクの台帳
 

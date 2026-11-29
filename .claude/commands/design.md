@@ -24,8 +24,9 @@ argument-hint: <document_type> <project> [document_filename]
 
 ## 手順
 
-1. `$3`が指定されていれば修正モード: `reviews/$2/$3.review.csv`から`status=OPEN`の
-   行を`scripts/review-management/`経由で抽出し、Agent Aに渡す。
+1. `$3`が指定されていれば修正モード: `scripts/review-management/list_open.py
+   --reviews reviews/$2/$3.review.csv --document $3.md --purpose fix`で`status=OPEN`の
+   行を抽出し、Agent Aに渡す。
    `git diff`で直前バージョンとの差分も確認できるようにする。
 2. `$3`が指定されていなければ新規作成モード: `config/projects/$2.yaml`の
    `inputs`に列挙された入力資料一式をAgent Aに渡す。

@@ -21,8 +21,8 @@ LLMを使わない決定的処理（`scripts/quality-gate/`）。ただし条件
    `scripts/traceability/check_coverage.py`の結果と意味理解ベースの
    追加監査結果を得る。
 2. 直近の`/review`または`/re-review`の実行で、Agent Bが
-   ledger転記確認（`doc-review/SKILL.md`手順6）を完了しているか確認する。
-   完了していれば`--ledger-verified-by agent_b`を付与する。
+   ledger転記確認（`doc-review/SKILL.md`の初回レビュー手順7、再レビュー手順6）を
+   完了し、未転記が0件だったかを確認する。そうであれば`--ledger-verified-by agent_b`を付与する。
 3. `config/projects/$1.yaml`の`documents:`から、`$2.md`の文書種別を引く。
    見つからなければ`--document-type`を付けずに実行し、そのことを出力に書く
    （文書種別ごとに外す条件があっても外れない）。
