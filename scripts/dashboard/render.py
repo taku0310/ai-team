@@ -12,6 +12,7 @@ from collect import (
 STATUS_FILE = "docs/status/status.yaml"
 MAX_COMMITS = 15
 NO_DATA = '<p class="empty">データなし</p>'
+NO_RISK_DATA = "データなし（台帳にリスクが未記入）"
 
 # Review CSV statuses: display order (resolved first), Japanese gloss, CSS class.
 REVIEW_STATUS_ORDER = [
@@ -176,7 +177,7 @@ def _summary(d: Dashboard) -> str:
             + _tile("Task の完了率", _e(rate), f"完了 {done} / 全 {len(tasks)} Task（計画書の全 Step にチェック）", "task-rate")
             + _tile("未解決の指摘", str(unresolved) if d.reviews else "データなし",
                     "OPEN / FIX_APPLIED / DISPUTED / BLOCKED_HUMAN の合計", "unresolved")
-            + _tile("影響度「高」のリスク", str(high) if d.status.exists else "データなし",
+            + _tile("影響度「高」のリスク", str(high) if d.status.risks else NO_RISK_DATA,
                     "台帳のリスクのうち未解消のもの", "high-risks")
             + "</section>")
 
@@ -195,7 +196,7 @@ def _plan_bars(plans: list[Plan]) -> str:
     for i, p in enumerate(plans):
         y = i * row_h + 4
         title = p.title if len(p.title) <= 24 else p.title[:23] + "…"
-        parts.append(f'<text x="0" y="{y + 15}"><title>{_e(p.path)}</title>{_e(title)}</text>')
+        parts.append(f'<text x="0" y="{y + 15}"><title>{_e(p.title)}（{_e(p.path)}）</title>{_e(title)}</text>')
         if p.read_error:
             parts.append(f'<text class="muted" x="{label_w}" y="{y + 15}">読み込めませんでした</text>')
             continue
@@ -375,6 +376,8 @@ def _review_risks(d: Dashboard) -> str:
 def _risks(d: Dashboard) -> str:
     if not d.status.exists:
         ledger = (f'<p class="empty">データなし。台帳 <code>{STATUS_FILE}</code> がありません。</p>')
+    elif not d.status.risks:
+        ledger = f'<p class="empty">{NO_RISK_DATA}</p>'
     else:
         ledger = ("<h3>影響度 × 起こりやすさ</h3>" + _risk_matrix(d)
                   + "<h3>目的ごとのリスク</h3>" + _risk_list(d))

@@ -76,3 +76,20 @@ def test_load_status_missing_required_fields(tmp_path):
     _, warnings = collect.load_status(_write(tmp_path, text))
     assert any("goals" in w or "目的" in w for w in warnings)
     assert any("R1" in w and "goal" in w for w in warnings)
+
+
+def test_invalid_goal_due_warns(tmp_path):
+    text = "goals:\n  - id: G1\n    title: t\n    due: 来月末\n"
+    data, warnings = collect.load_status(_write(tmp_path, text))
+    assert "G1: 期限 due の書き方が読めません（YYYY-MM-DD）" in warnings
+    assert len(data.goals) == 1
+
+
+def test_duplicate_goal_and_risk_ids_warn_once(tmp_path):
+    risk = ("  - id: R1\n    goal: G1\n    title: t\n    impact: 高\n"
+            "    likelihood: 中\n    status: 監視中\n")
+    text = ("goals:\n  - id: G1\n    title: a\n  - id: G1\n    title: b\n  - id: G1\n    title: c\n"
+            "risks:\n" + risk * 3)
+    _, warnings = collect.load_status(_write(tmp_path, text))
+    assert sum("G1" in w and "重複" in w for w in warnings) == 1
+    assert sum("R1" in w and "重複" in w for w in warnings) == 1

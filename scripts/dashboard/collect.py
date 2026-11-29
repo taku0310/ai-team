@@ -16,7 +16,8 @@ for _d in (_SCRIPTS, _SCRIPTS / "quality-gate"):
 
 from simple_yaml import load_simple_yaml  # noqa: E402
 from qframework import (  # noqa: E402
-    REVIEW_CSV_COLUMNS, TRACEABILITY_CSV_COLUMNS, SchemaViolation, read_csv_strict,
+    REVIEW_CSV_COLUMNS, TRACEABILITY_CSV_COLUMNS, VALID_SEVERITIES, VALID_STATUSES,
+    SchemaViolation, read_csv_strict,
 )
 from evaluate import evaluate  # noqa: E402
 
@@ -74,6 +75,16 @@ def _items(raw, key: str, warnings: list[str]) -> list[dict]:
     return out
 
 
+def _warn_duplicates(ids: list[str], kind: str, warnings: list[str]) -> None:
+    seen: set[str] = set()
+    reported: set[str] = set()
+    for i in ids:
+        if i in seen and i not in reported:
+            warnings.append(f"{kind} ID {i} が重複しています。")
+            reported.add(i)
+        seen.add(i)
+
+
 def load_status(path: Path) -> tuple[StatusData, list[str]]:
     path = Path(path)
     if not path.is_file():
@@ -97,8 +108,15 @@ def load_status(path: Path) -> tuple[StatusData, list[str]]:
                 warnings.append(f"目的 {label} に必須の項目 {name} がありません。")
         if gid is None or title is None:
             continue
-        goals.append(Goal(gid, title, _text(item.get("due"))))
+        due = _text(item.get("due"))
+        if due is not None:
+            try:
+                date.fromisoformat(due)
+            except ValueError:
+                warnings.append(f"{gid}: 期限 due の書き方が読めません（YYYY-MM-DD）")
+        goals.append(Goal(gid, title, due))
 
+    _warn_duplicates([g.id for g in goals], "目的", warnings)
     goal_ids = {g.id for g in goals}
     risks: list[Risk] = []
     for item in _items(raw.get("risks"), "risks", warnings):
@@ -122,6 +140,7 @@ def load_status(path: Path) -> tuple[StatusData, list[str]]:
             likelihood=vals["likelihood"], countermeasure=_text(item.get("countermeasure")) or "",
             status=vals["status"], updated=_text(item.get("updated")),
         ))
+    _warn_duplicates([r.id for r in risks], "リスク", warnings)
     return StatusData(True, _text(raw.get("project")), _text(raw.get("updated")), goals, risks), warnings
 
 
@@ -181,7 +200,8 @@ def parse_plan(text: str) -> tuple[str | None, list[PlanTask]]:
 
 def _git(root: Path, *args: str) -> str | None:
     try:
-        r = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=30)
+        r = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=30)
     except (OSError, subprocess.SubprocessError):
         return None
     return r.stdout if r.returncode == 0 else None
@@ -303,26 +323,36 @@ def _first_line(e: BaseException) -> str:
     return (str(e).splitlines() or [type(e).__name__])[0]
 
 
-def _review_doc(root: Path, csv_path: Path, rows_by_path: list[dict[str, str]]) -> tuple[ReviewDoc, list[str]]:
+def _review_doc(root: Path, csv_path: Path, all_rows: list[dict[str, str]]) -> tuple[ReviewDoc, list[str]]:
     rel = csv_path.relative_to(root / REVIEWS_DIR)
+    csv_rel = csv_path.relative_to(root).as_posix()
     project = rel.parts[0] if len(rel.parts) > 1 else None
     document = csv_path.name[: -len(".review.csv")] + ".md"
-    rows = [r for r in rows_by_path if r["document"] == document]
+    # One CSV file is one document: every row is counted. Only the gate uses the document filter.
+    rows = [r for r in all_rows if r["document"] == document]
+    warnings: list[str] = []
+    other = len(all_rows) - len(rows)
+    if other:
+        warnings.append(f"{csv_rel}: document 列が {document} でない {other} 行があります"
+                        "（指摘の件数には含め、Quality Gate の判定からは外しました）")
+    for column, valid, label in (("status", VALID_STATUSES, "状態"), ("severity", VALID_SEVERITIES, "重大度")):
+        bad = [r[column] for r in all_rows if r[column] not in valid]
+        if bad:
+            warnings.append(f"{csv_rel}: {label}が不明な行 {len(bad)} 件（例: {bad[0]}）")
 
     by_status: dict[str, int] = {}
     unresolved: dict[str, int] = {}
-    for r in rows:
+    for r in all_rows:
         by_status[r["status"]] = by_status.get(r["status"], 0) + 1
         if r["status"] in UNRESOLVED_STATUSES:
             unresolved[r["severity"]] = unresolved.get(r["severity"], 0) + 1
     risks = [
-        r for r in rows
+        r for r in all_rows
         if r["status"] == "ACCEPTED_RISK"
         or (r["status"] in UNRESOLVED_STATUSES and r["severity"] in ("Critical", "High"))
     ]
 
     gate, reasons = GATE_UNKNOWN, []
-    warnings: list[str] = []
     trace_path = root / TRACEABILITY_DIR / f"{project}.csv" if project else None
     if trace_path is not None and trace_path.is_file():
         trace_rows = None
@@ -339,7 +369,11 @@ def _review_doc(root: Path, csv_path: Path, rows_by_path: list[dict[str, str]]) 
                 _, failures = evaluate(rows, trace_rows, None)
                 reasons = [f for f in failures if not f.startswith(_LEDGER_REASON_PREFIX)]
                 gate = GATE_FAIL if reasons else GATE_PASS_EXCEPT_LEDGER
-    return ReviewDoc(csv_path.relative_to(root).as_posix(), project, document,
+    elif not rows:
+        reasons = [f"レビュー CSV に {document} の指摘行がありません",
+                   f"{TRACEABILITY_DIR}/{project}.csv がありません" if project
+                   else "プロジェクトのフォルダ配下にないため traceability を特定できません"]
+    return ReviewDoc(csv_rel, project, document,
                      by_status, unresolved, gate, reasons, risks), warnings
 
 

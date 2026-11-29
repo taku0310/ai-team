@@ -181,3 +181,21 @@ def test_render_warnings_escaped():
     html = render(_dash(warnings=['plan <b>x</b> & "y" が古い']), TODAY)
     assert "plan &lt;b&gt;x&lt;/b&gt; &amp; &quot;y&quot; が古い" in html
     assert "<b>x</b>" not in html
+
+
+def test_render_empty_ledger_shows_no_data_not_zeros():
+    for exists in (True, False):
+        html = render(_dash(status=StatusData(exists, "demo", None, [], [])), TODAY)
+        m = re.search(r'data-summary="high-risks"[^>]*>(.*?)</div>', html, re.S)
+        assert m and "データなし" in m.group(1), exists
+        assert 'data-cell=' not in html, exists
+    html = render(_dash(status=StatusData(True, "demo", None, [], [])), TODAY)
+    assert "台帳にリスクが未記入" in html
+
+
+def test_render_plan_title_tooltip_has_full_title_and_path():
+    long = "とても長い計画書のタイトルとても長い計画書のタイトルとても長い"
+    plan = Plan("docs/superpowers/plans/a.md", long, [PlanTask(1, "t", 0, 1)], 0)
+    html = render(_dash(plans=[plan]), TODAY)
+    m = re.search(r"<title>([^<]*a\.md[^<]*)</title>", html)
+    assert m and long in m.group(1)

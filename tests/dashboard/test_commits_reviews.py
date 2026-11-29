@@ -189,3 +189,50 @@ def test_bad_review_schema_warning_is_one_line(tmp_path):
     p.parent.mkdir(parents=True)
     p.write_text("a,b\n1,2\n", encoding="utf-8")
     assert "\n" not in collect_reviews(tmp_path)[1][0]
+
+
+def test_mismatched_document_rows_are_counted_and_warned(tmp_path):
+    _write_csv(tmp_path / "reviews/p1/arch.review.csv", REVIEW_CSV_COLUMNS, [
+        _review(f"REV-{i}", "Critical", "OPEN", doc="docs/arch.md") for i in range(1, 4)])
+    _trace(tmp_path)
+    reviews, warnings = collect_reviews(tmp_path)
+    r = reviews[0]
+    assert r.unresolved_by_severity == {"Critical": 3}
+    assert r.by_status == {"OPEN": 3}
+    assert len(r.review_risks) == 3
+    assert r.gate == GATE_UNKNOWN
+    assert warnings == ["reviews/p1/arch.review.csv: document 列が arch.md でない 3 行があります"
+                        "（指摘の件数には含め、Quality Gate の判定からは外しました）"]
+
+
+def test_unknown_status_and_severity_are_warned(tmp_path):
+    _write_csv(tmp_path / "reviews/p1/arch.review.csv", REVIEW_CSV_COLUMNS, [
+        _review("REV-1", "Medium", "open"),
+        _review("REV-2", "Medium", "CLOSED"),
+        _review("REV-3", "Major", "CLOSED"),
+    ])
+    _trace(tmp_path)
+    _, warnings = collect_reviews(tmp_path)
+    assert "reviews/p1/arch.review.csv: 状態が不明な行 1 件（例: open）" in warnings
+    assert "reviews/p1/arch.review.csv: 重大度が不明な行 1 件（例: Major）" in warnings
+    assert len(warnings) == 2
+
+
+def test_empty_rows_and_missing_traceability_gives_reason(tmp_path):
+    _write_csv(tmp_path / "reviews/p1/arch.review.csv", REVIEW_CSV_COLUMNS, [])
+    r = collect_reviews(tmp_path)[0][0]
+    assert r.gate == GATE_UNKNOWN
+    assert "traceability/p1.csv がありません" in r.gate_reasons
+
+
+def test_collect_commits_survives_invalid_utf8_subject(tmp_path):
+    gitutil.init_repo(tmp_path)
+    gitutil.commit(tmp_path, {"a.txt": "1"}, "ok", "2026-11-16T10:00:00+09:00")
+    (tmp_path / "a.txt").write_text("2", encoding="utf-8")
+    msg = tmp_path / "msg.bin"
+    msg.write_bytes(b"bad \xff subject\n")
+    gitutil._git(tmp_path, "add", "a.txt")
+    gitutil._git(tmp_path, "-c", "i18n.commitEncoding=utf-8", "commit", "-q", "-F", "msg.bin")
+    commits, warnings = collect_commits(tmp_path)
+    assert warnings == []
+    assert len(commits) == 2 and commits[0].subject.startswith("bad ")
