@@ -36,7 +36,10 @@ argument-hint: <document_type> <project> <document_filename>
    - `NEW_ISSUE_INTRODUCED`が付随する場合、通常の新規指摘として`/review`と
      同じ経路（dedupe → assign_ids）で追加し、severityがCritical/Highなら
      `reviews/$2/$3.iteration-log.csv`へ`NEW_CRITICAL_HIGH`イベントを追記する。
-5. コミットする（`docs(review): $3 review v{N}`）。
+5. `scripts/review-management/validate_csv.py reviews/$2/$3.review.csv --document-type $1`
+   を実行する（新規指摘の`category`もレビュー観点の`id`か確かめる）。`docs/$3.ledger.csv`が
+   あれば`scripts/review-management/validate_ledger.py`でも検証する。
+6. コミットする（`docs(review): $3 review v{N}`）。
 
 ## 出力
 

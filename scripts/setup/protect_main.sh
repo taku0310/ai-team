@@ -16,7 +16,7 @@ repo="${1:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}"
 
 gh api -X PUT "repos/${repo}/branches/main/protection" -H "Accept: application/vnd.github+json" --input - <<'JSON'
 {
-  "required_status_checks": {"strict": false, "contexts": ["check"]},
+  "required_status_checks": {"strict": false, "checks": [{"context": "check"}]},
   "enforce_admins": true,
   "required_pull_request_reviews": {"required_approving_review_count": 0, "dismiss_stale_reviews": false, "require_code_owner_reviews": false},
   "restrictions": null,

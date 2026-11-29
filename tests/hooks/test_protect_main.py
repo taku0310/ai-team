@@ -29,5 +29,7 @@ def test_payload_rules():
 def test_required_checks_are_ci_jobs():
     ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     jobs = set(re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", ci, re.M))
-    for name in _payload()["required_status_checks"]["contexts"]:
+    checks = _payload()["required_status_checks"]["checks"]
+    assert checks
+    for name in (c["context"] for c in checks):
         assert name in jobs, name

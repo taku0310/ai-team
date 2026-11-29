@@ -454,7 +454,7 @@ re_review_verdict,re_reviewed_by,re_review_date
 | `version_detected` | 検出時のgitコミットSHA（短縮形）またはタグ（§6） |
 | `section` | 対象セクション番号・見出し |
 | `common_or_specific` | `common`（共通レビュー観点由来）/ `specific`（文書種別固有観点由来） |
-| `category` | レビュー観点名（例: Requirement / DataFlow / FailureMode / Testability） |
+| `category` | レビュー観点の id（共通観点 `review-dimensions-common.yaml` と文書種別のレンズの観点。例: `ambiguity` / `failure_mode` / `req_atomicity`）。`validate_csv.py --document-type` が検査する |
 | `severity` | `Critical / High / Medium / Low / Info` |
 | `issue` | 指摘内容（1文で要点。1指摘1問題とする） |
 | `failure_scenario` | 具体的にどんな状況で何が破綻するか（**必須。空欄は許可しない**） |

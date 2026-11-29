@@ -54,4 +54,4 @@
 ### Task 7: ブランチ保護
 
 - [x] Step 1: 複製先でも使える設定スクリプト `scripts/setup/protect_main.sh`
-- [ ] Step 2: このリポジトリの main に設定し、設定内容を確かめる
+- [x] Step 2: このリポジトリの main に設定し、設定内容を確かめる

@@ -61,12 +61,19 @@ def test_main_reports_empty_slot(tmp_path):
     root = _repo(tmp_path, "https://github.com/owner/app.git")
     r = subprocess.run([sys.executable, "-c",
                         "import sys; sys.path.insert(0, sys.argv[1]); import check; "
-                        "check.BASE[:] = []; check.REPO_ROOT = __import__('pathlib').Path(sys.argv[2]); "
+                        "check.BASE[:] = []; check.QUICK[:] = []; check.FULL[:] = []; check.REPO_ROOT = __import__('pathlib').Path(sys.argv[2]); "
                         "sys.exit(check.main(['--quick']))",
                         str(REPO_ROOT / "scripts"), str(root)], capture_output=True, text=True)
     assert r.returncode == 1
     assert "QUICK" in r.stdout and "複製後にやること" in r.stdout
 
 
-def test_this_repository_is_the_base():
-    assert check.is_base_repo(REPO_ROOT)
+def test_copied_project_with_filled_slots_runs_everything(tmp_path):
+    root = _repo(tmp_path, "https://github.com/owner/app.git", "owner/base")  # leftover marker
+    commands, error = check.plan([], root, base=[OK], quick=[OK], full=[OK])
+    assert error is None and commands == [OK, OK, OK]
+
+
+def test_slug_match_ignores_case(tmp_path):
+    root = _repo(tmp_path, "https://github.com/Owner/Base.git", "owner/base")
+    assert check.is_base_repo(root)

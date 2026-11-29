@@ -45,6 +45,7 @@ FULL: list[list[str]] = [
 EMPTY_MESSAGE = (
     "scripts/check.py の {slot} が空です。このプロジェクトのコマンド（{what}）を登録してください。"
     "README の「複製後にやること」を参照。"
+    "何もしないコマンド（true など）で埋めてはいけない。登録するコマンドが決まっていなければ、ユーザーに確認する。"
 )
 _WHAT = {"QUICK": "lint や速いテスト", "FULL": "ビルドや時間のかかるテスト"}
 
@@ -64,7 +65,7 @@ def is_base_repo(root: Path) -> bool:
     if not marker.is_file():
         return False
     slug = repo_slug(root)
-    return slug is not None and slug == marker.read_text(encoding="utf-8").strip()
+    return slug is not None and slug.lower() == marker.read_text(encoding="utf-8").strip().lower()
 
 
 def plan(argv: list[str], root: Path, base: list[list[str]], quick: list[list[str]],

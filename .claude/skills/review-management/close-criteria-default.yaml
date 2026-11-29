@@ -26,7 +26,8 @@ close_conditions:
   - id: requirement_coverage_100
     description: traceability/<project>.csv上ですべてのREQ-IDに対応するDES-IDが最低1つ存在する
     rule: count(req_id グループのうち全行でdes_idが空のもの) == 0
-    skippable_by_document_type: true   # config/document-types/*.yaml の skip_close_conditions で外せる（要求仕様書など）
+    # config/document-types/*.yaml の skip_close_conditions で外せる唯一の条件（要求仕様書など）。
+    # 外せる条件の正本は scripts/quality-gate/evaluate.py の SKIPPABLE_CONDITIONS。
 
   - id: ledger_transcribed
     description: ledger.csvのOPEN_ISSUEエントリが本文の未確定事項節にすべて転記されている
