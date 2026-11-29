@@ -173,7 +173,7 @@
   - `commit(path, files: dict[str, str], message: str, date: str) -> str`
   - `date` は ISO 形式で、`GIT_AUTHOR_DATE` と `GIT_COMMITTER_DATE` に渡す。`user.name` と `user.email` はリポジトリ内に設定する。戻り値はコミットの SHA。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
   - `test_parse_plan_basic`: Task 1（2/2）、Task 2（1/3）、Task 3（0/1）を持つ文書を読む。
     - 状態はそれぞれ `["完了", "進行中", "未着手"]`
     - タイトルは `# ` 見出しの文字列
@@ -191,11 +191,11 @@
   - `test_stale_commits_zero_when_all_done`: 同じ状況でも、全 Step が `- [x]` なら `0` を返す。
   - `test_stale_commits_uncommitted_plan`: まだコミットされていない計画書なら `0` を返す。
 
-- [ ] **Step 2: テストが失敗することを確かめる**
+- [x] **Step 2: テストが失敗することを確かめる**
   Run: `python3 tests/run_tests.py tests/dashboard`
   Expected: 新しいテストが FAIL
 
-- [ ] **Step 3: 実装する**
+- [x] **Step 3: 実装する**
   - 見出しは正規表現 `^###\s+Task\s+(\d+):\s*(.+)$` で拾う。
   - チェックボックスは `^\s*- \[([ xX])\]` で拾う。
   - `plan_stale_commits` の流れ:
@@ -205,11 +205,11 @@
     4. `git rev-list --count <sha>..HEAD -- <files>` の値を返す。
     5. 対象のファイルがない場合や、git が失敗した場合は `0` を返す。
 
-- [ ] **Step 4: テストが通ることを確かめる**
+- [x] **Step 4: テストが通ることを確かめる**
   Run: `python3 tests/run_tests.py tests/dashboard`
   Expected: 全件 PASS
 
-- [ ] **Step 5: コミットする**（`計画書の Task の状態と、チェックが古い計画書を集計する`）
+- [x] **Step 5: コミットする**（`計画書の Task の状態と、チェックが古い計画書を集計する`）
 
 ### Task 3: コミット履歴とレビュー CSV、Quality Gate、全体の集計
 
