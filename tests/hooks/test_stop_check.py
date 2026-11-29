@@ -54,6 +54,7 @@ def test_check_py_stops_at_first_failure(tmp_path):
     import check
 
     marker = tmp_path / "ran"
+    check.BASE[:] = []
     check.QUICK[:] = [[sys.executable, "-c", "import sys; sys.exit(3)"],
                       [sys.executable, "-c", f"open({str(marker)!r}, 'w')"]]
     assert check.main(["--quick"]) == 3

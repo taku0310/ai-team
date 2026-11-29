@@ -26,9 +26,9 @@
 
 ### Task 2: 複製先のコマンド枠が空なら check.py を失敗にする
 
-- [ ] Step 1: `check.py` を、ベースのテスト（`BASE`）と複製先の枠（`QUICK` / `FULL`）に分ける。テストを先に書く
-- [ ] Step 2: 目印ファイル `.ai-base` による免除
-- [ ] Step 3: README の「複製後にやること」を直す
+- [x] Step 1: `check.py` を、ベースのテスト（`BASE`）と複製先の枠（`QUICK` / `FULL`）に分ける。テストを先に書く
+- [x] Step 2: 目印ファイル `.ai-base` による免除
+- [x] Step 3: README の「複製後にやること」を直す
 
 ### Task 3: CI を push と PR で分ける
 
