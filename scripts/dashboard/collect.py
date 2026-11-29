@@ -2,6 +2,8 @@
 """Collects dashboard inputs. Pure data in, plain dataclasses out (no HTML here)."""
 from __future__ import annotations
 
+import re
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -116,3 +118,97 @@ def load_status(path: Path) -> tuple[StatusData, list[str]]:
             status=vals["status"], updated=_text(item.get("updated")),
         ))
     return StatusData(True, _text(raw.get("project")), _text(raw.get("updated")), goals, risks), warnings
+
+
+# --- plans -----------------------------------------------------------------
+
+_TASK_RE = re.compile(r"^###\s+Task\s+(\d+):\s*(.+)$")
+_CHECK_RE = re.compile(r"^\s*- \[([ xX])\]")
+_H1_RE = re.compile(r"^#\s+(.+)$")
+PLANS_DIR = "docs/superpowers/plans"
+
+
+@dataclass
+class PlanTask:
+    number: int
+    title: str
+    done: int
+    total: int
+
+    @property
+    def state(self) -> str:
+        if self.total > 0 and self.done == self.total:
+            return "完了"
+        if self.done > 0:
+            return "進行中"
+        return "未着手"
+
+
+@dataclass
+class Plan:
+    path: str
+    title: str
+    tasks: list[PlanTask]
+    stale_commits: int
+
+
+def parse_plan(text: str) -> tuple[str | None, list[PlanTask]]:
+    title: str | None = None
+    tasks: list[PlanTask] = []
+    for line in text.splitlines():
+        if title is None:
+            m = _H1_RE.match(line)
+            if m:
+                title = m.group(1).strip()
+                continue
+        m = _TASK_RE.match(line)
+        if m:
+            tasks.append(PlanTask(int(m.group(1)), m.group(2).strip(), 0, 0))
+            continue
+        m = _CHECK_RE.match(line)
+        if m and tasks:
+            tasks[-1].total += 1
+            if m.group(1) in "xX":
+                tasks[-1].done += 1
+    return title, tasks
+
+
+def _git(root: Path, *args: str) -> str | None:
+    try:
+        r = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def plan_stale_commits(root: Path, rel_path: str, text: str) -> int:
+    """Commits touching files the plan mentions since the plan was last committed."""
+    _, tasks = parse_plan(text)
+    if not any(t.total == 0 or t.done < t.total for t in tasks):
+        return 0
+    sha = (_git(root, "log", "-1", "--format=%H", "--", rel_path) or "").strip()
+    if not sha:
+        return 0
+    tracked_out = _git(root, "ls-files")
+    if tracked_out is None:
+        return 0
+    tracked = set(tracked_out.splitlines())
+    files = sorted({c.strip() for c in re.findall(r"`([^`\n]+)`", text)} & tracked - {rel_path})
+    if not files:
+        return 0
+    out = _git(root, "rev-list", "--count", f"{sha}..HEAD", "--", *files)
+    try:
+        return int((out or "0").strip())
+    except ValueError:
+        return 0
+
+
+def collect_plans(root: Path) -> list[Plan]:
+    root = Path(root)
+    plans: list[Plan] = []
+    for f in sorted((root / PLANS_DIR).glob("*.md")):
+        text = f.read_text(encoding="utf-8")
+        rel = f"{PLANS_DIR}/{f.name}"
+        title, tasks = parse_plan(text)
+        plans.append(Plan(rel, title or f.name, tasks, plan_stale_commits(root, rel, text)))
+    return plans
