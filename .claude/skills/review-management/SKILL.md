@@ -49,11 +49,6 @@ description: レビューCSVへのID採番・重複統合・Status遷移・Quali
 4. Status遷移の正当性を`scripts/review-management/transition.py`で検証する。
    **`Agent A`由来の変更が`CLOSED`を含んでいたら拒否する**（Agent Aは
    `OPEN → FIX_APPLIED`または`OPEN → DISPUTED`しか行えない）。
-5. 補助スクリプト:
-   - `list_open.py --purpose fix|re-review`: 修正（`/design`修正モード）・再レビュー（`/re-review`）に
-     渡す行を取り出す。再レビュー用は`fix_summary`を出さない。
-   - `validate_ledger.py`: `docs/<document>.ledger.csv`の形式（`LED-`の番号、type、status）を検証する。
-   - `validate_csv.py --document-type <type>`: `category`がレビュー観点の`id`かも検証する。
    `FIX_APPLIED → CLOSED`および`DISPUTED → CLOSED`は`re_reviewed_by`が
    `agent_b`または人間の識別子である場合のみ許可する。
 5. `scripts/quality-gate/evaluate.py`を実行し、Quality Gateの判定結果
@@ -61,6 +56,13 @@ description: レビューCSVへのID採番・重複統合・Status遷移・Quali
    の`severity_overrides`で上書き）を得る。
 6. `version-management`SKILLの手順でコミットする
    （`docs(review): <document> review v{N}`）。
+
+補助スクリプト（`scripts/review-management/`）:
+
+- `list_open.py --purpose fix|re-review`: 修正（`/design`修正モード）・再レビュー（`/re-review`）に
+  渡す行を取り出す。再レビュー用は`fix_summary`を出さない。
+- `validate_ledger.py`: `docs/<document>.ledger.csv`の形式（`LED-`の番号、type、status）を検証する。
+- `validate_csv.py --document-type <type>`: `category`がレビュー観点の`id`かも検証する。
 
 ## 禁止事項
 
