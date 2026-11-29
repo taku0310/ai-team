@@ -27,6 +27,7 @@ GitHub では自分のリポジトリを同じアカウントに fork できな�
 - [ ] `scripts/check.py` の `QUICK`（速いもの: lint、単体テスト）と `FULL`（重いもの: フルビルド、結合テスト）に自分のコマンドを足す。空のままだと `check.py` が失敗し、Stop hook と CI も止まる（`BASE` はベース自身のテストなので、そのまま残す）
 - [ ] 文書レビュー基盤を使うなら、`config/projects/example.yaml` をコピーして `config/projects/<project>.yaml` を作る
 - [ ] `docs/status/status.yaml` に、そのプロジェクトの目的とリスクを書く
+- [ ] GitHub に push したら、`bash scripts/setup/protect_main.sh` で `main` を保護する（PR 必須、CI の `check` 合格必須、force push 禁止。管理者にも適用）
 - [ ] ベース専用のものを消す: `.github/workflows/ci.yml` の「ベース専用」ステップ、`scripts/ci/check_no_project_names.py`、`tests/hooks/test_project_names.py`、目印ファイル `.ai-base`（消し忘れても、origin が違うので免除にはならない）
 - [ ] `docs/superpowers/` の中身（このベース自身の設計書と計画）を消す
 - [ ] 言語ごとの `.gitignore` を追記する

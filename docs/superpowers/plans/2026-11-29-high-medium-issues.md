@@ -49,9 +49,9 @@
 
 ### Task 6: 複製先で hook が効くかを確かめる
 
-- [ ] Step 1: 手元の一時フォルダに複製し、複製先の hook と check.py の挙動を確かめる
+- [x] Step 1: 手元の一時フォルダに複製し、複製先の hook と check.py の挙動を確かめる
 
 ### Task 7: ブランチ保護
 
-- [ ] Step 1: 複製先でも使える設定スクリプト `scripts/setup/protect_main.sh`
+- [x] Step 1: 複製先でも使える設定スクリプト `scripts/setup/protect_main.sh`
 - [ ] Step 2: このリポジトリの main に設定し、設定内容を確かめる
