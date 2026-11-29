@@ -266,7 +266,7 @@
   def collect(root: Path, now: datetime) -> Dashboard
   ```
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
   - `test_collect_commits_and_weekly`: 一時リポジトリに、2026-11-16、2026-11-18、2026-11-25 のコミットを作る。
     - `collect_commits` は3件を新しい順に返す
     - `weekly_counts(..., today=date(2026,11,29), weeks=3)` は `[("2026-11-09",0),("2026-11-16",2),("2026-11-23",1)]` を返す
@@ -284,11 +284,11 @@
     - なければ `root` のディレクトリ名を使う
     - `warnings` に、台帳の警告とコミットの警告が合わさっている
 
-- [ ] **Step 2: テストが失敗することを確かめる**
+- [x] **Step 2: テストが失敗することを確かめる**
   Run: `python3 tests/run_tests.py tests/dashboard`
   Expected: 新しいテストが FAIL
 
-- [ ] **Step 3: 実装する**
+- [x] **Step 3: 実装する**
   - コミット: `git log --format=%h%x09%as%x09%s` を使う。
   - 週の区切り: 月曜始まりとする（`today` の週を最後にする）。
   - レビュー CSV のパス: `reviews/<project>/<doc>.review.csv` に当てはまるものだけ、`project` を決める。`reviews/` 直下にある CSV は `project=None` とし、gate は `GATE_UNKNOWN` にする。
@@ -298,11 +298,11 @@
     3. 残りが空なら `GATE_PASS_EXCEPT_LEDGER`、そうでなければ `GATE_FAIL` とする。
   - 計画書で `stale_commits > 0` のものは、`collect` の中で `warnings` に `"<path>: チェックが古い可能性あり（その後のコミット N 件）"` として加える。
 
-- [ ] **Step 4: テストが通ることを確かめる**
+- [x] **Step 4: テストが通ることを確かめる**
   Run: `python3 tests/run_tests.py tests/dashboard`
   Expected: 全件 PASS
 
-- [ ] **Step 5: コミットする**（`コミット履歴、レビュー指摘、Quality Gate を集計する`）
+- [x] **Step 5: コミットする**（`コミット履歴、レビュー指摘、Quality Gate を集計する`）
 
 ### Task 4: HTML の組み立てと build コマンド
 
