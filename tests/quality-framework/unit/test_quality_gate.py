@@ -170,3 +170,24 @@ def test_cli_document_type_skips_coverage(tmp_path):
     typed = subprocess.run(base + ["--document-type", "requirements_spec"], capture_output=True, text=True)
     assert typed.returncode == 0, typed.stdout + typed.stderr
     assert "requirement_coverage_100" in typed.stdout
+
+
+def test_cli_fails_when_document_column_does_not_match(tmp_path):
+    # Trial finding: rows written as "requirements-spec" (no .md) were all dropped
+    # by the --document filter, so open Medium findings were never seen and the
+    # gate said PASS.
+    import subprocess
+    import sys
+    from conftest import REPO_ROOT
+    reviews = tmp_path / "r.review.csv"
+    row = _row(document="req", status="OPEN", requires_human="yes")
+    reviews.write_text(",".join(REVIEW_CSV_COLUMNS) + "\n"
+                       + ",".join(row[c] for c in REVIEW_CSV_COLUMNS) + "\n", encoding="utf-8")
+    trace = tmp_path / "t.csv"
+    trace.write_text("req_id,des_id,rev_id,test_id\nREQ-001,DES-001,,\n", encoding="utf-8")
+    r = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "quality-gate" / "evaluate.py"),
+                        "--reviews", str(reviews), "--traceability", str(trace), "--document", "req.md",
+                        "--ledger-verified-by", "agent_b"], capture_output=True, text=True)
+    assert r.returncode == 1, r.stdout
+    assert "PASS" not in r.stdout
+    assert "req" in r.stdout and "document" in r.stdout

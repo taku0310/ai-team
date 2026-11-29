@@ -450,7 +450,7 @@ re_review_verdict,re_reviewed_by,re_review_date
 | 列 | 説明 |
 |---|---|
 | `review_id` | `REV-001`形式。一度採番したら再利用しない（同一指摘の再発時も同じIDを再オープンする） |
-| `document` | 対象ファイル名 |
+| `document` | 対象ファイル名。拡張子まで含める（例: `requirements-spec.md`）。1つのレビューCSVには1つの文書の行だけを置く |
 | `version_detected` | 検出時のgitコミットSHA（短縮形）またはタグ（§6） |
 | `section` | 対象セクション番号・見出し |
 | `common_or_specific` | `common`（共通レビュー観点由来）/ `specific`（文書種別固有観点由来） |
