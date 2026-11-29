@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 _SCRIPTS = Path(__file__).resolve().parents[1]
@@ -14,6 +15,10 @@ for _d in (_SCRIPTS, _SCRIPTS / "quality-gate"):
         sys.path.insert(0, str(_d))
 
 from simple_yaml import load_simple_yaml  # noqa: E402
+from qframework import (  # noqa: E402
+    REVIEW_CSV_COLUMNS, TRACEABILITY_CSV_COLUMNS, SchemaViolation, read_csv_strict,
+)
+from evaluate import evaluate  # noqa: E402
 
 IMPACT_LEVELS = ("高", "中", "低")
 RISK_STATUSES = ("監視中", "対策中", "解消")
@@ -150,6 +155,7 @@ class Plan:
     title: str
     tasks: list[PlanTask]
     stale_commits: int
+    read_error: bool = False
 
 
 def parse_plan(text: str) -> tuple[str | None, list[PlanTask]]:
@@ -213,8 +219,155 @@ def collect_plans(root: Path) -> list[Plan]:
         try:
             text = f.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
-            plans.append(Plan(rel, f.name, [], 0))
+            plans.append(Plan(rel, f.name, [], 0, read_error=True))
             continue
         title, tasks = parse_plan(text)
         plans.append(Plan(rel, title or f.name, tasks, plan_stale_commits(root, rel, text)))
     return plans
+
+
+# --- commits, reviews, whole dashboard ---------------------------------------
+
+UNRESOLVED_STATUSES = ("OPEN", "FIX_APPLIED", "DISPUTED", "BLOCKED_HUMAN")
+GATE_PASS_EXCEPT_LEDGER = "条件6以外は合格（台帳の転記は未確認）"
+GATE_FAIL = "不合格"
+GATE_UNKNOWN = "判定できず"
+_LEDGER_REASON_PREFIX = "ledger transcription (condition 6)"
+REVIEWS_DIR = "reviews"
+TRACEABILITY_DIR = "traceability"
+
+
+@dataclass
+class Commit:
+    sha: str
+    date: str
+    subject: str
+
+
+@dataclass
+class ReviewDoc:
+    csv_path: str
+    project: str | None
+    document: str
+    by_status: dict[str, int]
+    unresolved_by_severity: dict[str, int]
+    gate: str
+    gate_reasons: list[str]
+    review_risks: list[dict[str, str]]
+
+
+@dataclass
+class Dashboard:
+    project: str
+    generated_at: str
+    last_commit: Commit | None
+    warnings: list[str]
+    status: StatusData
+    plans: list[Plan]
+    commits: list[Commit]
+    weekly: list[tuple[str, int]]
+    reviews: list[ReviewDoc]
+
+
+def collect_commits(root: Path) -> tuple[list[Commit], list[str]]:
+    out = _git(Path(root), "log", "--format=%h%x09%as%x09%s")
+    if out is None:
+        # Distinguish "no commits yet" from "not a git repository / git failed".
+        if _git(Path(root), "rev-parse", "--git-dir") is not None:
+            return [], []
+        return [], ["git の履歴を読み込めませんでした（git リポジトリではない可能性があります）。"]
+    commits = []
+    for line in out.splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) == 3:
+            commits.append(Commit(parts[0], parts[1], parts[2]))
+    return commits, []
+
+
+def weekly_counts(commits: list[Commit], today: date, weeks: int = 12) -> list[tuple[str, int]]:
+    this_monday = today - timedelta(days=today.weekday())
+    starts = [this_monday - timedelta(weeks=n) for n in range(weeks - 1, -1, -1)]
+    counts = {s.isoformat(): 0 for s in starts}
+    for c in commits:
+        try:
+            d = date.fromisoformat(c.date)
+        except ValueError:
+            continue
+        key = (d - timedelta(days=d.weekday())).isoformat()
+        if key in counts:
+            counts[key] += 1
+    return [(s.isoformat(), counts[s.isoformat()]) for s in starts]
+
+
+def _review_doc(root: Path, csv_path: Path, rows_by_path: list[dict[str, str]]) -> ReviewDoc:
+    rel = csv_path.relative_to(root / REVIEWS_DIR)
+    project = rel.parts[0] if len(rel.parts) > 1 else None
+    document = csv_path.name[: -len(".review.csv")] + ".md"
+    rows = [r for r in rows_by_path if r["document"] == document]
+
+    by_status: dict[str, int] = {}
+    unresolved: dict[str, int] = {}
+    for r in rows:
+        by_status[r["status"]] = by_status.get(r["status"], 0) + 1
+        if r["status"] in UNRESOLVED_STATUSES:
+            unresolved[r["severity"]] = unresolved.get(r["severity"], 0) + 1
+    risks = [
+        r for r in rows
+        if r["status"] == "ACCEPTED_RISK"
+        or (r["status"] in UNRESOLVED_STATUSES and r["severity"] in ("Critical", "High"))
+    ]
+
+    gate, reasons = GATE_UNKNOWN, []
+    trace_path = root / TRACEABILITY_DIR / f"{project}.csv" if project else None
+    if trace_path is not None and trace_path.is_file():
+        try:
+            trace_rows = read_csv_strict(trace_path, TRACEABILITY_CSV_COLUMNS)
+        except SchemaViolation:
+            trace_rows = None
+        if trace_rows is not None:
+            _, failures = evaluate(rows, trace_rows, None)
+            reasons = [f for f in failures if not f.startswith(_LEDGER_REASON_PREFIX)]
+            gate = GATE_FAIL if reasons else GATE_PASS_EXCEPT_LEDGER
+    return ReviewDoc(csv_path.relative_to(root).as_posix(), project, document,
+                     by_status, unresolved, gate, reasons, risks)
+
+
+def collect_reviews(root: Path) -> tuple[list[ReviewDoc], list[str]]:
+    root = Path(root)
+    docs: list[ReviewDoc] = []
+    warnings: list[str] = []
+    for f in sorted((root / REVIEWS_DIR).glob("**/*.review.csv")):
+        rel = f.relative_to(root).as_posix()
+        try:
+            rows = read_csv_strict(f, REVIEW_CSV_COLUMNS)
+        except (SchemaViolation, OSError, UnicodeDecodeError) as e:
+            warnings.append(f"{rel}: 読み込めませんでした（{e}）")
+            continue
+        docs.append(_review_doc(root, f, rows))
+    return docs, warnings
+
+
+def collect(root: Path, now: datetime) -> Dashboard:
+    root = Path(root)
+    status, warnings = load_status(root / "docs" / "status" / "status.yaml")
+    commits, commit_warnings = collect_commits(root)
+    warnings = warnings + commit_warnings
+    plans = collect_plans(root)
+    for p in plans:
+        if p.read_error:
+            warnings.append(f"{p.path}: 読み込めませんでした")
+        elif p.stale_commits > 0:
+            warnings.append(f"{p.path}: チェックが古い可能性あり（その後のコミット {p.stale_commits} 件）")
+    reviews, review_warnings = collect_reviews(root)
+    warnings += review_warnings
+    return Dashboard(
+        project=status.project or root.resolve().name,
+        generated_at=now.strftime("%Y-%m-%d %H:%M"),
+        last_commit=commits[0] if commits else None,
+        warnings=warnings,
+        status=status,
+        plans=plans,
+        commits=commits,
+        weekly=weekly_counts(commits, now.date()),
+        reviews=reviews,
+    )
