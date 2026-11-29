@@ -97,3 +97,87 @@ def test_build_writes_file(tmp_path):
     assert rc == 0
     assert out.is_file()
     assert "<html" in out.read_text(encoding="utf-8")
+
+
+def _print_block(html: str) -> str:
+    start = html.index("@media print{") + len("@media print{")
+    depth, i = 1, start
+    while depth:
+        depth += {"{": 1, "}": -1}.get(html[i], 0)
+        i += 1
+    return html[start:i - 1]
+
+
+def test_render_print_uses_light_colors_and_keeps_gate_reasons():
+    doc = ReviewDoc("reviews/p1/arch.review.csv", "p1", "arch.md", {"OPEN": 1}, {"High": 1},
+                    "不合格", ["condition 1: 1 OPEN row remains"], [])
+    html = render(_dash(reviews=[doc]), TODAY)
+    block = _print_block(html)
+    for var in ("--bg", "--card", "--fg", "--muted", "--line", "--accent", "--track",
+                "--z-hi", "--s-open", "--s-closed"):
+        assert var + ":" in block, var
+    assert not re.search(r"details\s*\{[^}]*display\s*:\s*none", block), block
+    assert "print-only" in html  # gate reasons get a copy that is visible in print
+
+
+def test_render_plan_read_error_excluded_from_rate():
+    plans = [Plan("docs/superpowers/plans/a.md", "A", [PlanTask(1, "t", 2, 2), PlanTask(2, "u", 0, 2)], 0),
+             Plan("docs/superpowers/plans/b.md", "b.md", [], 0, read_error=True)]
+    html = render(_dash(plans=plans), TODAY)
+    assert "読み込めませんでした" in html
+    m = re.search(r'data-summary="task-rate"[^>]*>([^<]*)<', html)
+    assert m and m.group(1) == "50%", m and m.group(0)
+    assert "完了 1 / 全 2 Task" in html
+
+
+def test_render_zero_tasks_overall():
+    plans = [Plan("docs/superpowers/plans/a.md", "A", [], 0)]
+    html = render(_dash(plans=plans), TODAY)
+    m = re.search(r'data-summary="task-rate"[^>]*>([^<]*)<', html)
+    assert m and m.group(1) in ("データなし", "—"), m and m.group(0)
+
+
+def test_render_all_zero_weekly_shows_no_data():
+    html = render(_dash(weekly=[("2026-11-16", 0), ("2026-11-23", 0)]), TODAY)
+    i = html.index("週ごとのコミット数")
+    assert "データなし" in html[i:i + 300]
+    assert 'aria-label="週ごとのコミット数"' not in html
+
+
+def test_render_escapes_goal_risk_and_plan_titles():
+    bad = 'x"<&y'
+    status = StatusData(True, "demo", None, [Goal("G1", "goal " + bad, None)],
+                        [_risk("R1", "高", "高")])
+    status.risks[0].title = "risk " + bad
+    plan = Plan("docs/superpowers/plans/a.md", "plan " + bad, [PlanTask(1, "t", 0, 1)], 0)
+    html = render(_dash(status=status, plans=[plan]), TODAY)
+    for prefix in ("goal ", "risk ", "plan "):
+        assert prefix + bad not in html, prefix
+        assert prefix + "x&quot;&lt;&amp;y" in html, prefix
+    svg = html[html.index('aria-label="計画ごとの Task の完了率"'):]
+    svg = svg[:svg.index("</svg>")]
+    assert "plan x&quot;&lt;&amp;y" in svg
+
+
+def test_render_gate_reason_in_details():
+    reason = "condition 2: Critical row REV-3 is OPEN"
+    doc = ReviewDoc("reviews/p1/arch.review.csv", "p1", "arch.md", {"OPEN": 1}, {"Critical": 1},
+                    "不合格", [reason], [])
+    html = render(_dash(reviews=[doc]), TODAY)
+    m = re.search(r"<details>(.*?)</details>", html, re.S)
+    assert m and "判定スクリプトの出力" in m.group(1) and reason in m.group(1)
+
+
+def test_render_commit_list_capped_at_15():
+    commits = [Commit(f"sha{i:04d}", "2026-11-28", f"subject-{i:02d}") for i in range(20)]
+    html = render(_dash(commits=commits, last_commit=commits[0]), TODAY)
+    assert "subject-14" in html and "subject-15" not in html
+    i = html.index("<h3>直近のコミット</h3>")
+    table = html[i:html.index("</table>", i)]
+    assert table.count("<tr>") == 1 + 15
+
+
+def test_render_warnings_escaped():
+    html = render(_dash(warnings=['plan <b>x</b> & "y" が古い']), TODAY)
+    assert "plan &lt;b&gt;x&lt;/b&gt; &amp; &quot;y&quot; が古い" in html
+    assert "<b>x</b>" not in html

@@ -25,12 +25,15 @@ REVIEW_STATUS_ORDER = [
 ]
 SEVERITY_ORDER = ("Critical", "High", "Medium", "Low", "Info")
 
-CSS = """
-:root{--bg:#f7f7f5;--card:#ffffff;--fg:#1f2328;--muted:#5f6670;--line:#d9dcdf;
+# Light colours: the default, and also forced in print so a dark-mode viewer prints readable pages.
+LIGHT_VARS = """--bg:#f7f7f5;--card:#ffffff;--fg:#1f2328;--muted:#5f6670;--line:#d9dcdf;
 --accent:#2f5d8a;--track:#e6e8eb;--warn-bg:#fdf6e3;--warn-line:#c9a227;
 --z-hi:#f3d9d5;--z-mid:#f6ead0;--z-lo:#e3ecdf;
 --s-closed:#4f7f5a;--s-accepted:#8a7a4f;--s-wontfix:#9aa1a8;--s-fixed:#4f73a0;
---s-disputed:#7d5f99;--s-blocked:#c08a2e;--s-open:#b5534a}
+--s-disputed:#7d5f99;--s-blocked:#c08a2e;--s-open:#b5534a"""
+
+CSS = """
+:root{""" + LIGHT_VARS + """}
 @media (prefers-color-scheme: dark){:root{--bg:#16181b;--card:#1e2125;--fg:#e4e6e9;
 --muted:#9ba3ad;--line:#353a40;--accent:#7fa8d4;--track:#2c3137;--warn-bg:#2d2817;
 --warn-line:#a88a2e;--z-hi:#4a2d2a;--z-mid:#463b22;--z-lo:#2c3a2b;
@@ -83,9 +86,10 @@ margin:4px 0 8px;padding:0;list-style:none}
 .matrix .z-lo.has{background:var(--z-lo)}.matrix td:not(.has){color:var(--muted)}
 tr.resolved td{color:var(--muted)}
 details{font-size:12px;color:var(--muted);margin-top:2px}
-details ul{margin:2px 0;padding-left:18px}
-@media print{body{background:#fff;color:#000}section,.tile{border-color:#bbb}
-details{display:none}}
+details ul,ul.print-only{margin:2px 0;padding-left:18px}
+ul.print-only{display:none;font-size:12px}
+@media print{:root{""" + LIGHT_VARS + """;--bg:#ffffff}
+details>summary,details>ul{display:none}ul.print-only{display:block}}
 """
 
 
@@ -236,7 +240,8 @@ def _gate_cell(gate: str, reasons: list[str]) -> str:
     detail = ""
     if reasons:
         items = "".join(f"<li>{_e(r)}</li>" for r in reasons)
-        detail = f"<details><summary>判定スクリプトの出力</summary><ul>{items}</ul></details>"
+        detail = (f"<details><summary>判定スクリプトの出力</summary><ul>{items}</ul></details>"
+                  f'<ul class="print-only">{items}</ul>')
     return f"<span>{_e(gate)}</span>{detail}"
 
 
