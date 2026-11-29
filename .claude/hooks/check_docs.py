@@ -3,6 +3,7 @@
 
 - reviews/**/*.csv   -> scripts/review-management/validate_csv.py
 - config/**/*.yaml   -> scripts/simple_yaml.load_simple_yaml
+- docs/status/status.yaml -> scripts/dashboard/collect.load_status (goals/risks ledger)
 Violations go back to Claude (exit 2) so it fixes them immediately. Any other file is ignored.
 """
 from __future__ import annotations
@@ -45,6 +46,15 @@ def check_file(path: Path, repo_root: Path) -> str | None:
             load_simple_yaml(path)
         except Exception as e:  # noqa: BLE001 - any parse failure is a violation
             return f"設定ファイル {rel} を読み込めません（simple_yaml で扱えない書き方です）。直してください: {e}"
+    elif rel == Path("docs/status/status.yaml"):
+        dashboard_dir = str(SCRIPTS_DIR / "dashboard")
+        if dashboard_dir not in sys.path:
+            sys.path.insert(0, dashboard_dir)
+        from collect import load_status
+
+        _, warnings = load_status(path)
+        if warnings:
+            return f"台帳 {rel} に問題があります。直してください:\n" + "\n".join(f"- {w}" for w in warnings)
     return None
 
 

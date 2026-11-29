@@ -50,18 +50,18 @@
   - `config/projects/example.yaml`（`project: example`）。
   - `docs/ai-design-review-rules.md`。
 
-- [ ] **Step 1: 移植元のファイルをコピーする**
+- [x] **Step 1: 移植元のファイルをコピーする**
 
 上の「コピーする」一覧を `rsync` または `cp -R` でコピーする。
 
-- [ ] **Step 2: テストランナーを移して、移植したテストを走らせる**
+- [x] **Step 2: テストランナーを移して、移植したテストを走らせる**
 
 `tests/quality-framework/unit/run_tests.py` を `tests/run_tests.py` に移す。対象ディレクトリはコマンドライン引数で受け取り、`HERE` の代わりに使う。`sys.path` へ挿入するのもそのディレクトリにする。
 
 Run: `python3 tests/run_tests.py tests/quality-framework/unit`
 Expected: `test_config_files_parse.py` と `test_loop_guard_config.py` の、softplc の設定を前提にしたテストが FAIL する（設定ファイルをまだコピーしていないため）。それ以外は PASS。
 
-- [ ] **Step 3: `config/projects/example.yaml` を作り、テストをそれに向ける**
+- [x] **Step 3: `config/projects/example.yaml` を作り、テストをそれに向ける**
 
 - 中身は `softplc-digital-twin.yaml` と同じキー構造にする（`project`、`display_name`、`glossary`、`inputs`、`constraints`、`max_iterations`、loop_guard 閾値の上書きのコメント）。
 - 値は汎用のプレースホルダにする。`project: example`、`display_name: サンプルプロジェクト`、`max_iterations: 5`、glossary と constraints は1件ずつの例。
@@ -70,7 +70,7 @@ Expected: `test_config_files_parse.py` と `test_loop_guard_config.py` の、sof
 Run: `python3 tests/run_tests.py tests/quality-framework/unit`
 Expected: `73/73 passed`（移植元と同じ件数）
 
-- [ ] **Step 4: 固有名をなくす**
+- [x] **Step 4: 固有名をなくす**
 
 - スクリプトの Usage 例や Command の例にある `softplc-digital-twin` は `example` にする。
 - `docs/ai-design-review-framework.md` は次のように直す。
@@ -80,7 +80,7 @@ Expected: `73/73 passed`（移植元と同じ件数）
 Run: `grep -rIn -i -E 'softplc|soft-program-app|digital-twin|EtherNet|OpENer|検定対策盤' --exclude-dir=.git --exclude-dir=superpowers .`
 Expected: 出力なし（exit 1）
 
-- [ ] **Step 5: 基盤ルールを `docs/ai-design-review-rules.md` に分け、参照を書き換える**
+- [x] **Step 5: 基盤ルールを `docs/ai-design-review-rules.md` に分け、参照を書き換える**
 
 - 移植元 CLAUDE.md の次の節を、見出しの階層を保ったまま移す: 目的、ディレクトリ構成、Agent構成、SKILL構成、Status遷移、Quality Gate、ID体系、CSVルール、Human Gate、Git運用、禁止事項、`.claude`の変更ルール。
 - 冒頭の「SoftPLC本体〜」の段落は削る。
@@ -92,7 +92,7 @@ Expected: 出力なし。または、基盤ルールではなく「プロジェ�
 Run: `python3 tests/run_tests.py tests/quality-framework/unit`
 Expected: `73/73 passed`
 
-- [ ] **Step 6: コミット**
+- [x] **Step 6: コミット**
 
 ```bash
 git add .claude config scripts tests docs/ai-design-review-framework.md docs/ai-design-review-rules.md reviews traceability
@@ -122,7 +122,7 @@ git commit -m "文書レビュー基盤を移植し、プロジェクト固有�
   - `REPO_ROOT: Path`（リポジトリルート）。
   - `run_hook(name: str, payload: dict | str, env: dict | None = None) -> subprocess.CompletedProcess`：hook を実際のプロセスとして起動し、payload を stdin に流す（`text=True`、`capture_output=True`、cwd は `REPO_ROOT`）。`str` のときはそのまま流す（壊れた JSON のテスト用）。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 ```python
 import guard_bash
@@ -162,12 +162,12 @@ def test_malformed_input_allows():
     assert run_hook("guard_bash", "").returncode == 0
 ```
 
-- [ ] **Step 2: 失敗を確認する**
+- [x] **Step 2: 失敗を確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: FAIL（`ModuleNotFoundError: guard_bash`）
 
-- [ ] **Step 3: `hooklib.py` と `guard_bash.py` を実装する**
+- [x] **Step 3: `hooklib.py` と `guard_bash.py` を実装する**
 
 - コマンドを `&&`、`||`、`;`、`|` で区切り、それぞれを `shlex.split` で解析する。
 - 判定するものは3つ。
@@ -176,12 +176,12 @@ Expected: FAIL（`ModuleNotFoundError: guard_bash`）
   3. どれかの引数が `is_secret_path` に当たる。
 - `shlex` が失敗したら（クォートの閉じ忘れなど）、その部分は空白で区切る方法にフォールバックする。
 
-- [ ] **Step 4: テストが通ることを確認する**
+- [x] **Step 4: テストが通ることを確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: `5/5 passed`
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
 ```bash
 git add .claude/hooks tests/hooks
@@ -199,7 +199,7 @@ git commit -m "危険なコマンドを止める guard_bash hook を追加"
 - Consumes: `hooklib.read_input`、`hooklib.block`、`hooklib.is_secret_path`、`conftest.run_hook`
 - Produces: `main()`。`tool_input.file_path`（Read / Edit / Write）が秘密情報なら `block`。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 ```python
 from conftest import run_hook
@@ -221,19 +221,19 @@ def test_malformed_input_allows():
     assert run_hook("guard_files", {"tool_name": "Read", "tool_input": {}}).returncode == 0
 ```
 
-- [ ] **Step 2: 失敗を確認する**
+- [x] **Step 2: 失敗を確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: `test_guard_files.py` が FAIL（スクリプトがない）
 
-- [ ] **Step 3: `guard_files.py` を実装する**
+- [x] **Step 3: `guard_files.py` を実装する**
 
-- [ ] **Step 4: テストが通ることを確認する**
+- [x] **Step 4: テストが通ることを確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: `8/8 passed`
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
 ```bash
 git add .claude/hooks/guard_files.py tests/hooks/test_guard_files.py
@@ -253,7 +253,7 @@ git commit -m "秘密情報ファイルを守る guard_files hook を追加"
   - `check_file(path: Path, repo_root: Path) -> str | None`：違反メッセージを返す。対象外や問題なしなら `None`。
   - `main()`：`tool_input.file_path` を取り、`repo_root` は環境変数 `CLAUDE_PROJECT_DIR`（なければ `cwd`）にする。違反があれば `block`。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 `tmp_path` に `reviews/` と `config/` を持つ偽のリポジトリを作る。`scripts/` へは、本物のリポジトリのものを `repo_root` に関係なく参照する（hook は自分の場所 `Path(__file__).parents[2] / "scripts"` から探す）。
 
@@ -287,12 +287,12 @@ def test_ignores_paths_outside_repo(tmp_path):
 
 `test_malformed_input_allows`（`run_hook("check_docs", "")` が exit 0）も加える。
 
-- [ ] **Step 2: 失敗を確認する**
+- [x] **Step 2: 失敗を確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: `test_check_docs.py` が FAIL
 
-- [ ] **Step 3: `check_docs.py` を実装する**
+- [x] **Step 3: `check_docs.py` を実装する**
 
 対象は次の2つで、どちらも `repo_root` からの相対パスで判定する。存在しないファイルは対象外。
 
@@ -301,12 +301,12 @@ Expected: `test_check_docs.py` が FAIL
 | `reviews/**/*.csv` | `validate_csv.py` を subprocess で実行する |
 | `config/**/*.yaml` | `load_simple_yaml` で読み込み、例外になれば違反とする |
 
-- [ ] **Step 4: テストが通ることを確認する**
+- [x] **Step 4: テストが通ることを確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: `14/14 passed`
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
 ```bash
 git add .claude/hooks/check_docs.py tests/hooks/test_check_docs.py
@@ -338,7 +338,7 @@ git commit -m "レビューCSVと設定YAMLを検査する check_docs hook を�
       - タイムアウトしたら「時間切れでチェックを打ち切った」と stderr に出して exit 0。
   - テストのため、実行するコマンドは環境変数 `AI_BASE_CHECK_CMD` で差し替えられるようにする。空白区切り。なければ既定。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 ```python
 import os, sys
@@ -377,19 +377,19 @@ def test_check_py_quick_passes_on_base():
 - `test_check_py_quick_passes_on_base` は、`tests/hooks` の中から `check.py` を呼ぶと再帰する。テストの中では `AI_BASE_IN_CHECK=1` を見て `tests/hooks` の実行をスキップする。具体的には、`check.py` は実行中の子プロセスに `AI_BASE_IN_CHECK=1` を設定し、`run_tests.py` はそれが立っていれば `test_check_py_quick_passes_on_base` だけを飛ばす。
   - もっと単純な方法があれば、実装担当が選んでよい。条件は、再帰しないことと、ベースで `check.py --quick` が成功することをどこかで確かめていること。
 
-- [ ] **Step 2: 失敗を確認する**
+- [x] **Step 2: 失敗を確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: `test_stop_check.py` が FAIL
 
-- [ ] **Step 3: `scripts/check.py` と `stop_check.py` を実装する**
+- [x] **Step 3: `scripts/check.py` と `stop_check.py` を実装する**
 
-- [ ] **Step 4: テストが通ることを確認する**
+- [x] **Step 4: テストが通ることを確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks && python3 scripts/check.py --quick && python3 scripts/check.py`
 Expected: すべて exit 0
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
 ```bash
 git add scripts/check.py .claude/hooks/stop_check.py tests/hooks
@@ -407,7 +407,7 @@ git commit -m "チェックの共通入り口 check.py と Stop hook を追加"
 - Consumes: Task 2〜5 の hook ファイル名
 - Produces: Claude Code の設定。`enabledPlugins`、`hooks`、`permissions.deny`。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
 ```python
 import json
@@ -433,24 +433,24 @@ def test_secret_reads_denied():
     assert "Read(./.env)" in deny and "Read(./.env.*)" in deny
 ```
 
-- [ ] **Step 2: 失敗を確認する**
+- [x] **Step 2: 失敗を確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: `test_settings.py` が FAIL（ファイルがない）
 
-- [ ] **Step 3: `settings.json` を書く**
+- [x] **Step 3: `settings.json` を書く**
 
 - Stop hook には `"timeout": 90` を付ける。`stop_check.py` 自身の 60 秒より長くする。
 - `permissions.deny` には次を入れる: `Read(./.env)`、`Read(./.env.*)`、`Read(./**/*.pem)`、`Read(./**/*.key)`。
   - `.env.*` は `.env.example` も含んでしまう。ただし、`.env.example` を Read できなくても、困るのはサンプルを AI が読めないことだけなので許容する。
   - この制約は README に一行書く。
 
-- [ ] **Step 4: テストが通ることを確認する**
+- [x] **Step 4: テストが通ることを確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: すべて PASS
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
 ```bash
 git add .claude/settings.json tests/hooks/test_settings.py
@@ -471,7 +471,7 @@ git commit -m "Superpowers 有効化と hook 登録の settings.json を追加"
   - `validate_reviews.py`：`reviews/**/*.csv` に `validate_csv.py` を実行する。違反があれば 1。CSV が1件もなければ 0（「レビューなし、スキップ」と出す）。
   - `check_no_project_names.py`：Global Constraints の名前リストを、大文字小文字を区別せずに検索する。対象は `.git` と `docs/superpowers` を除いた全テキストファイル。見つかれば、ファイル名と行番号を出して 1。
 
-- [ ] **Step 1: 失敗するテストを書く**（`tmp_path` に偽のリポジトリを作る）
+- [x] **Step 1: 失敗するテストを書く**（`tmp_path` に偽のリポジトリを作る）
 
 ```python
 def test_validate_configs_detects_broken_json(tmp_path): ...   # .claude/x.json = "{" → 1、正しい JSON → 0
@@ -482,12 +482,12 @@ def test_project_names_ignored_in_superpowers(tmp_path): ...   # docs/superpower
 def test_base_repo_is_clean(): ...                             # 本物のリポジトリで 3 スクリプトとも 0
 ```
 
-- [ ] **Step 2: 失敗を確認する**
+- [x] **Step 2: 失敗を確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks`
 Expected: `test_ci_scripts.py` が FAIL
 
-- [ ] **Step 3: 3つのスクリプトと `ci.yml` を実装する**
+- [x] **Step 3: 3つのスクリプトと `ci.yml` を実装する**
 
 `ci.yml` の内容:
 - `on: push`（`branches: ["**"]`）と `pull_request`。
@@ -500,12 +500,12 @@ Expected: `test_ci_scripts.py` が FAIL
      - ステップ名は `ベース専用: プロジェクト固有名の混入チェック（複製先ではこのステップを削除）`
   4. `python3 scripts/check.py`
 
-- [ ] **Step 4: テストが通ることを確認する**
+- [x] **Step 4: テストが通ることを確認する**
 
 Run: `python3 tests/run_tests.py tests/hooks && python3 scripts/ci/validate_configs.py && python3 scripts/ci/validate_reviews.py && python3 scripts/ci/check_no_project_names.py && python3 scripts/check.py`
 Expected: すべて exit 0
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
 ```bash
 git add .github scripts/ci tests/hooks/test_ci_scripts.py
@@ -523,7 +523,7 @@ git commit -m "GitHub Actions の CI と検査スクリプトを追加"
 **Interfaces:**
 - Consumes: `docs/ai-design-review-rules.md`（Task 1）、`scripts/check.py` の `QUICK` / `FULL`（Task 5）
 
-- [ ] **Step 1: `CLAUDE.md` を書く**
+- [x] **Step 1: `CLAUDE.md` を書く**
 
 80 行以内に収める。節は次のとおり。
 - 最上位原則：完了よりも誠実さを優先する。未完了は正直に報告する。
@@ -538,7 +538,7 @@ git commit -m "GitHub Actions の CI と検査スクリプトを追加"
   - 言語・ビルド・テストコマンド
   - 固有の制約
 
-- [ ] **Step 2: `README.md` を書く**
+- [x] **Step 2: `README.md` を書く**
 
 節は次のとおり。
 - このベースの目的と中身：Superpowers、文書レビュー基盤、hook、CI。
@@ -556,7 +556,7 @@ git commit -m "GitHub Actions の CI と検査スクリプトを追加"
 - hook の一覧と、それぞれが止めるもの。`.env.example` を Read できない制約にも触れる。
 - Windows で使う場合：`python3` コマンドが使えるようにする。
 
-- [ ] **Step 3: `.gitignore` と `docs/adr/0000-template.md` を書く**
+- [x] **Step 3: `.gitignore` と `docs/adr/0000-template.md` を書く**
 
 - `.gitignore` に入れるもの
   - `.DS_Store`、`Thumbs.db`
@@ -568,12 +568,12 @@ git commit -m "GitHub Actions の CI と検査スクリプトを追加"
   - タイトル、日付、状態（提案 / 採用 / 却下 / 置換）
   - 背景、決定、選択肢と比較、結果
 
-- [ ] **Step 4: 全体を確認する**
+- [x] **Step 4: 全体を確認する**
 
 Run: `python3 scripts/ci/validate_configs.py && python3 scripts/ci/check_no_project_names.py && python3 scripts/check.py && wc -l CLAUDE.md`
 Expected: すべて exit 0。CLAUDE.md は 80 行以下。
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
 ```bash
 git add CLAUDE.md README.md .gitignore docs/adr
@@ -584,11 +584,11 @@ git commit -m "CLAUDE.md、README、.gitignore、ADRテンプレートを追加"
 
 ### Task 9: プッシュと CI の確認
 
-- [ ] **Step 1: プッシュの許可をユーザーに確認する**
+- [x] **Step 1: プッシュの許可をユーザーに確認する**
 
 `main` に直接プッシュするか、ブランチを切って PR にするかを聞く。
 
-- [ ] **Step 2: プッシュして、CI が緑になることを確認する**
+- [x] **Step 2: プッシュして、CI が緑になることを確認する**
 
 Run: `gh run list --limit 1` と `gh run watch`
 Expected: `check` ジョブが success

@@ -11,6 +11,7 @@
 | hook | `.claude/hooks/`、`.claude/settings.json` | 危ない操作を止める、文書を検査する、作業終了時にチェックを走らせる |
 | チェックの入り口 | `scripts/check.py` | Stop hook と CI が共通で呼ぶ。複製先で自分のコマンドを足す |
 | CI | `.github/workflows/ci.yml` | 設定ファイル・レビュー CSV の形式チェックと `scripts/check.py` |
+| 進捗ダッシュボード | `scripts/dashboard/`、`docs/status/status.yaml`、`/dashboard` | 計画書のチェックと台帳から、目的・成果・課題・リスクを1枚の HTML にまとめる |
 
 ## 複製のしかた
 
@@ -25,10 +26,24 @@ GitHub では自分のリポジトリを同じアカウントに fork できな�
 - [ ] `CLAUDE.md` の「複製先で埋める」欄（プロジェクト概要、言語・ビルド・テスト、固有の制約）を書く
 - [ ] `scripts/check.py` の `QUICK`（速いもの: lint、単体テスト）と `FULL`（重いもの: フルビルド、結合テスト）に自分のコマンドを足す
 - [ ] 文書レビュー基盤を使うなら、`config/projects/example.yaml` をコピーして `config/projects/<project>.yaml` を作る
+- [ ] `docs/status/status.yaml` に、そのプロジェクトの目的とリスクを書く
 - [ ] ベース専用のチェックを消す: `.github/workflows/ci.yml` の「ベース専用」ステップ、`scripts/ci/check_no_project_names.py`、`tests/hooks/test_project_names.py`
 - [ ] `docs/superpowers/` の中身（このベース自身の設計書と計画）を消す
 - [ ] 言語ごとの `.gitignore` を追記する
 - [ ] この README を、そのプロジェクトの README に書き換える
+
+## 進捗ダッシュボード
+
+上司など、開発の中身を見ない人に進み具合を伝えるための1枚の HTML。計画書の Step のチェック（`- [x]`）と、台帳に書いた目的・リスクから作る。
+
+| 項目 | 内容 |
+|---|---|
+| 生成 | `/dashboard`、または `python3 scripts/dashboard/build.py`（出力は `build/dashboard.html`。警告があっても終了コードは 0） |
+| 台帳 | `docs/status/status.yaml`（目的とリスクを書く。編集後は `check_docs.py` が形式を検査する） |
+| 数字の元 | 計画書の Step のチェック。Step を終えたらその場でチェックを付ける |
+| 公開 | ユーザーが求めたときだけ、Claude が Artifact で公開する（毎回確認）。リンクを開けない相手には HTML ファイルを直接渡す |
+
+作業中にリスクに気づいたら、Claude が台帳への追記を提案する。追記するかどうかは自分で決める。
 
 ## hook
 
