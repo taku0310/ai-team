@@ -32,8 +32,8 @@
 
 ### Task 3: CI を push と PR で分ける
 
-- [ ] Step 1: feature ブランチへの push は形式チェックと `--quick`、PR と main への push は全部
-- [ ] Step 2: README の CI の説明を直す
+- [x] Step 1: feature ブランチへの push は形式チェックと `--quick`、PR と main への push は全部
+- [x] Step 2: README の CI の説明を直す
 
 ### Task 4: 手順書の残りの食い違い
 

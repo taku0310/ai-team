@@ -26,7 +26,7 @@
 ## チェック
 
 - 作業を終える前に `python3 scripts/check.py --quick` が通ること（Stop hook が自動で実行する）。
-- CI は `python3 scripts/check.py`（QUICK + FULL）を実行する。
+- CI は、feature ブランチへの push で `python3 scripts/check.py --quick` を、PR と main への push で `python3 scripts/check.py`（QUICK + FULL）を実行する。
 - hook がブロックしたら、理由を読んで対応する。hook を迂回しない。
 
 ---

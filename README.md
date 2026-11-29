@@ -10,7 +10,7 @@
 | 文書レビュー基盤 | `.claude/agents` `commands` `skills`、`config/`、`scripts/`、`docs/ai-design-review-*.md` | 設計書を 設計 → レビュー → 修正 → 再レビュー → Quality Gate で仕上げる（`/run-cycle` など） |
 | hook | `.claude/hooks/`、`.claude/settings.json` | 危ない操作を止める、文書を検査する、作業終了時にチェックを走らせる |
 | チェックの入り口 | `scripts/check.py` | Stop hook と CI が共通で呼ぶ。複製先で自分のコマンドを足す |
-| CI | `.github/workflows/ci.yml` | 設定ファイル・レビュー CSV の形式チェックと `scripts/check.py` |
+| CI | `.github/workflows/ci.yml` | feature ブランチへの push では形式チェックと `check.py --quick`。PR と `main` への push では、それに `FULL` を加えた全部（ジョブ名 `check`。ブランチ保護で必須にする） |
 | 進捗ダッシュボード | `scripts/dashboard/`、`docs/status/status.yaml`、`/dashboard` | 計画書のチェックと台帳から、目的・成果・課題・リスクを1枚の HTML にまとめる |
 
 ## 複製のしかた
