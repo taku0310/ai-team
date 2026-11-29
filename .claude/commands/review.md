@@ -32,6 +32,7 @@ argument-hint: <document_type> <project> <document_filename>
    `traceability/<project>.csv`・共通レビュー観点・文書種別固有レビュー観点を渡す。
    **Agent Aのfix_summaryや対話履歴は渡さない。**
 3. review-agentの出力（構造化された指摘）を一時ファイル（draft CSV）に書き出す。
+   `document`列は拡張子まで含めた`$3.md`にする（`/quality-gate`と`list_open.py`はこの値で行を選ぶ）。
 4. `scripts/review-management/dedupe.py`を実行し、既存指摘との決定的な重複を
    除去する（一致すればCLOSEDからの再オープン、未一致は次の採番へ）。
 5. `scripts/review-management/assign_ids.py`を実行し、未一致の指摘に

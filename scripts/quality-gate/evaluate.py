@@ -227,8 +227,15 @@ def main() -> int:
             print(f"CONFIG ERROR: {e}", file=sys.stderr)
             return 1
 
+    # One review CSV holds one document. A row whose `document` differs from
+    # --document (e.g. "req" vs "req.md") would otherwise be dropped silently
+    # and its open findings never judged, so it fails the gate instead.
+    mismatched = sorted({r["document"] for r in review_rows} - {args.document})
     doc_rows = [r for r in review_rows if r["document"] == args.document]
     passed, failures = evaluate(doc_rows, trace_rows, args.ledger_verified_by, skip)
+    if mismatched:
+        passed = False
+        failures.insert(0, f"document column is not {args.document!r} in some rows: {mismatched}")
 
     skipped = [f"  (not evaluated for {args.document_type}: {cid})" for cid in sorted(skip)]
     if passed:
