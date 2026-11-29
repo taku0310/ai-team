@@ -49,3 +49,32 @@ def test_ignores_paths_outside_repo(tmp_path):
 
 def test_malformed_input_allows():
     assert run_hook("check_docs", "").returncode == 0
+
+
+_STATUS_OK = """goals:
+  - id: G1
+    title: 目的
+risks:
+  - id: R1
+    goal: G1
+    title: t
+    impact: 高
+    likelihood: 中
+    countermeasure: c
+    status: 対策中
+"""
+
+
+def test_status_yaml_with_bad_value_reports(tmp_path):
+    (tmp_path / "docs" / "status").mkdir(parents=True)
+    y = tmp_path / "docs" / "status" / "status.yaml"
+    y.write_text(_STATUS_OK.replace("impact: 高", "impact: 特大"), encoding="utf-8")
+    reason = check_docs.check_file(y, tmp_path)
+    assert reason is not None and "R1" in reason
+
+
+def test_valid_status_yaml_passes(tmp_path):
+    (tmp_path / "docs" / "status").mkdir(parents=True)
+    y = tmp_path / "docs" / "status" / "status.yaml"
+    y.write_text(_STATUS_OK, encoding="utf-8")
+    assert check_docs.check_file(y, tmp_path) is None

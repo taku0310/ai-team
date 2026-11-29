@@ -1,0 +1,24 @@
+# 目的とリスクの台帳。人が書く。進捗ダッシュボード（/dashboard）が読む。
+# 値の中に # を書かない（コメントとして消える）。
+project:
+updated:
+goals: []
+risks: []
+
+# 記入例（使うときは上の goals: [] と risks: [] を消して、コメントを外す）
+#
+# project: サンプル
+# updated: 2026-11-29
+# goals:
+#   - id: G1
+#     title: 12月のデモで、IO 制御が遅れずに動くところを見せる
+#     due: 2026-12-20
+# risks:
+#   - id: R1
+#     goal: G1
+#     title: 通信速度が遅く、IO 制御に支障が出て、デモが成立しないおそれ
+#     impact: 高          # 高 / 中 / 低
+#     likelihood: 中      # 高 / 中 / 低
+#     countermeasure: 周期を測り、遅い場合は通信の方式を見直す
+#     status: 対策中      # 監視中 / 対策中 / 解消
+#     updated: 2026-11-29
