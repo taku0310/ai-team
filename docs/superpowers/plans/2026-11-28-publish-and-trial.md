@@ -126,4 +126,4 @@ def test_new_rm_targets_do_not_overblock():
   - 手順書の不具合は、文書を直す。
   - それぞれコミットしてプッシュする。
 - [x] **Step 7:** 結果を「ai-team 個人開発ベース：実績と課題」ドキュメントに追記する（「試用の結果」の節を追加する。課題の表と次にやることも更新する）。
-- [ ] **Step 8:** `gh pr checks --watch` で緑を確かめ、ユーザーにマージと Template repository の設定を頼む。
+- [x] **Step 8:** `gh pr checks --watch` で緑を確かめ、ユーザーにマージと Template repository の設定を頼む。
