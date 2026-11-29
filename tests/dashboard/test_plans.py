@@ -68,3 +68,25 @@ def test_stale_commits_uncommitted_plan(tmp_path):
     (tmp_path / "docs/superpowers/plans").mkdir(parents=True)
     (tmp_path / "docs/superpowers/plans/p.md").write_text(text, encoding="utf-8")
     assert plan_stale_commits(tmp_path, "docs/superpowers/plans/p.md", text) == 0
+
+
+def test_stale_commits_non_ascii_path(tmp_path):
+    rel = "docs/superpowers/plans/p.md"
+    text = "# P\n\n### Task 1: x\n\n- [ ] edit `docs/設計.md`\n"
+    gitutil.init_repo(tmp_path)
+    gitutil.commit(tmp_path, {rel: text, "docs/設計.md": "1\n"}, "init", "2026-01-01T00:00:00+00:00")
+    gitutil.commit(tmp_path, {"docs/設計.md": "2\n"}, "d2", "2026-01-02T00:00:00+00:00")
+    assert plan_stale_commits(tmp_path, rel, text) == 1
+
+
+def test_collect_plans_survives_bad_file(tmp_path):
+    from collect import collect_plans
+    d = tmp_path / "docs/superpowers/plans"
+    d.mkdir(parents=True)
+    (d / "a.md").write_bytes(b"# \xff\xfe broken \x80\n")
+    (d / "b.md").write_text("# Good\n\n### Task 1: x\n\n- [x] a\n", encoding="utf-8")
+    (d / "c.md").mkdir()
+    plans = collect_plans(tmp_path)
+    assert [p.path.rsplit("/", 1)[1] for p in plans] == ["a.md", "b.md"]
+    assert plans[0].tasks == [] and plans[0].stale_commits == 0 and plans[0].title == "a.md"
+    assert plans[1].title == "Good" and plans[1].tasks[0].state == "完了"

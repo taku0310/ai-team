@@ -189,10 +189,10 @@ def plan_stale_commits(root: Path, rel_path: str, text: str) -> int:
     sha = (_git(root, "log", "-1", "--format=%H", "--", rel_path) or "").strip()
     if not sha:
         return 0
-    tracked_out = _git(root, "ls-files")
+    tracked_out = _git(root, "ls-files", "-z")
     if tracked_out is None:
         return 0
-    tracked = set(tracked_out.splitlines())
+    tracked = set(tracked_out.split("\0"))
     files = sorted({c.strip() for c in re.findall(r"`([^`\n]+)`", text)} & tracked - {rel_path})
     if not files:
         return 0
@@ -207,8 +207,14 @@ def collect_plans(root: Path) -> list[Plan]:
     root = Path(root)
     plans: list[Plan] = []
     for f in sorted((root / PLANS_DIR).glob("*.md")):
-        text = f.read_text(encoding="utf-8")
+        if not f.is_file():
+            continue
         rel = f"{PLANS_DIR}/{f.name}"
+        try:
+            text = f.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            plans.append(Plan(rel, f.name, [], 0))
+            continue
         title, tasks = parse_plan(text)
         plans.append(Plan(rel, title or f.name, tasks, plan_stale_commits(root, rel, text)))
     return plans
