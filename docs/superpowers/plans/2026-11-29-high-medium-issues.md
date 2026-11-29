@@ -45,7 +45,7 @@
 
 ### Task 5: 目的とリスクの台帳
 
-- [ ] Step 1: `docs/status/status.yaml` に目的とリスクの下書きを書く（内容はユーザーが確認する）
+- [x] Step 1: `docs/status/status.yaml` に目的とリスクの下書きを書く（内容はユーザーが確認する）
 
 ### Task 6: 複製先で hook が効くかを確かめる
 
