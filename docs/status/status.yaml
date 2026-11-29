@@ -1,14 +1,39 @@
 # 目的とリスクの台帳。人が書く。進捗ダッシュボード（/dashboard）が読む。
 # 値の中に # を書かない（コメントとして消える）。
-project:
-updated:
-goals: []
-risks: []
+# 複製したら、下の project / goals / risks をそのプロジェクトのものに書き換える。
+project: ai-team 個人開発ベース
+updated: 2026-11-29
+goals:
+  - id: G1
+    title: 最初の実プロジェクトを、このベースから複製して始める
+risks:
+  - id: R1
+    goal: G1
+    title: 複製先で hook や /run-cycle が想定どおり動かず、立ち上げの初日に作業が止まるおそれ
+    impact: 高
+    likelihood: 中
+    countermeasure: 手元の複製で hook と check.py を確かめる。実プロジェクトでも初日に /run-cycle を一度通す
+    status: 対策中
+    updated: 2026-11-29
+  - id: R2
+    goal: G1
+    title: ベースを直しても複製先には届かず、プロジェクトごとに同じ直しが要るおそれ
+    impact: 中
+    likelihood: 高
+    countermeasure: 1か月使ってから、hook やスキルをプラグインにして配るかを決める
+    status: 監視中
+    updated: 2026-11-29
+  - id: R3
+    goal: G1
+    title: 台帳の転記確認（Quality Gate の条件6）が Agent B の判断だけで決まり、未転記のまま完了にしてしまうおそれ
+    impact: 中
+    likelihood: 低
+    countermeasure: 初回レビューでも転記確認を必ず出力させ、未転記が0件のときだけ条件6を通す
+    status: 対策中
+    updated: 2026-11-29
 
-# 記入例（使うときは上の goals: [] と risks: [] を消して、コメントを外す）
+# 記入例
 #
-# project: サンプル
-# updated: 2026-11-29
 # goals:
 #   - id: G1
 #     title: 12月のデモで、IO 制御が遅れずに動くところを見せる

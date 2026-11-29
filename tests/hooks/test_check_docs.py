@@ -78,3 +78,14 @@ def test_valid_status_yaml_passes(tmp_path):
     y = tmp_path / "docs" / "status" / "status.yaml"
     y.write_text(_STATUS_OK, encoding="utf-8")
     assert check_docs.check_file(y, tmp_path) is None
+
+
+def test_ledger_csv_is_validated(tmp_path):
+    from qframework import LEDGER_CSV_COLUMNS
+    (tmp_path / "docs").mkdir()
+    ledger = tmp_path / "docs" / "req.ledger.csv"
+    ledger.write_text(",".join(LEDGER_CSV_COLUMNS) + "\nLED-001,req.md,§1,FACT,s,r,OPEN\n", encoding="utf-8")
+    reason = check_docs.check_file(ledger, tmp_path)
+    assert reason is not None and "FACT" in reason
+    ledger.write_text(",".join(LEDGER_CSV_COLUMNS) + "\nLED-001,req.md,§1,ASSUMPTION,s,r,OPEN\n", encoding="utf-8")
+    assert check_docs.check_file(ledger, tmp_path) is None

@@ -10,7 +10,7 @@
 | 文書レビュー基盤 | `.claude/agents` `commands` `skills`、`config/`、`scripts/`、`docs/ai-design-review-*.md` | 設計書を 設計 → レビュー → 修正 → 再レビュー → Quality Gate で仕上げる（`/run-cycle` など） |
 | hook | `.claude/hooks/`、`.claude/settings.json` | 危ない操作を止める、文書を検査する、作業終了時にチェックを走らせる |
 | チェックの入り口 | `scripts/check.py` | Stop hook と CI が共通で呼ぶ。複製先で自分のコマンドを足す |
-| CI | `.github/workflows/ci.yml` | 設定ファイル・レビュー CSV の形式チェックと `scripts/check.py` |
+| CI | `.github/workflows/ci.yml` | feature ブランチへの push では形式チェックと `check.py --quick`。PR と `main` への push では、それに `FULL` を加えた全部（ジョブ名 `check`。ブランチ保護で必須にする） |
 | 進捗ダッシュボード | `scripts/dashboard/`、`docs/status/status.yaml`、`/dashboard` | 計画書のチェックと台帳から、目的・成果・課題・リスクを1枚の HTML にまとめる |
 
 ## 複製のしかた
@@ -24,10 +24,11 @@ GitHub では自分のリポジトリを同じアカウントに fork できな�
 ## 複製後にやること
 
 - [ ] `CLAUDE.md` の「複製先で埋める」欄（プロジェクト概要、言語・ビルド・テスト、固有の制約）を書く
-- [ ] `scripts/check.py` の `QUICK`（速いもの: lint、単体テスト）と `FULL`（重いもの: フルビルド、結合テスト）に自分のコマンドを足す
+- [ ] `scripts/check.py` の `QUICK`（速いもの: lint、単体テスト）と `FULL`（重いもの: フルビルド、結合テスト）に自分のコマンドを足す。空のままだと `check.py` が失敗し、Stop hook と CI も止まる（`BASE` はベース自身のテストなので、そのまま残す）
 - [ ] 文書レビュー基盤を使うなら、`config/projects/example.yaml` をコピーして `config/projects/<project>.yaml` を作る
 - [ ] `docs/status/status.yaml` に、そのプロジェクトの目的とリスクを書く
-- [ ] ベース専用のチェックを消す: `.github/workflows/ci.yml` の「ベース専用」ステップ、`scripts/ci/check_no_project_names.py`、`tests/hooks/test_project_names.py`
+- [ ] GitHub に push したら、`bash scripts/setup/protect_main.sh` で `main` を保護する（PR 必須、CI の `check` 合格必須、force push 禁止。管理者にも適用）
+- [ ] ベース専用のものを消す: `.github/workflows/ci.yml` の「ベース専用」ステップ、`scripts/ci/check_no_project_names.py`、`tests/hooks/test_project_names.py`、目印ファイル `.ai-base`（消し忘れても、origin が違うので免除にはならない）
 - [ ] `docs/superpowers/` の中身（このベース自身の設計書と計画）を消す
 - [ ] 言語ごとの `.gitignore` を追記する
 - [ ] この README を、そのプロジェクトの README に書き換える
@@ -67,6 +68,8 @@ python3 scripts/check.py --quick
 ```bash
 python3 scripts/check.py
 ```
+
+`--quick` は `BASE`（ベース自身のテスト）と `QUICK` を、引数なしはそれに `FULL` を加えて実行する。複製先で `QUICK`（引数なしのときは `FULL` も）が空なら失敗する。ベースのリポジトリだけは、`.ai-base` に書いた `owner/name` と origin が一致するので免除される。
 
 テストは Python 3 の標準ライブラリだけで動く（pytest などは不要）。個別に回すときは `python3 tests/run_tests.py tests/hooks` のように、テストのディレクトリを渡す。
 

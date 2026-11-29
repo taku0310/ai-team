@@ -34,3 +34,9 @@ document_defaults:
   primary_document_types:
     - system_architecture
     - requirements_spec
+
+# 文書ファイル名 → 文書種別（config/document-types/*.yaml の document_type）。
+# /design が新規作成のときに追記する。/quality-gate とダッシュボードは、
+# ここから文書種別を引き、その種別の skip_close_conditions を判定から外す。
+documents:
+  requirements-spec.md: requirements_spec

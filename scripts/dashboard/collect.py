@@ -19,7 +19,7 @@ from qframework import (  # noqa: E402
     REVIEW_CSV_COLUMNS, TRACEABILITY_CSV_COLUMNS, VALID_SEVERITIES, VALID_STATUSES,
     SchemaViolation, read_csv_strict,
 )
-from evaluate import evaluate  # noqa: E402
+from evaluate import SKIPPABLE_CONDITIONS, evaluate, skip_conditions_for  # noqa: E402
 
 IMPACT_LEVELS = ("高", "中", "低")
 RISK_STATUSES = ("監視中", "対策中", "解消")
@@ -366,7 +366,10 @@ def _review_doc(root: Path, csv_path: Path, all_rows: list[dict[str, str]]) -> t
             elif not trace_rows:
                 reasons = ["traceability に行がありません"]
             else:
-                _, failures = evaluate(rows, trace_rows, None)
+                skip, skip_warning = _skip_conditions(root, project, document)
+                if skip_warning:
+                    warnings.append(skip_warning)
+                _, failures = evaluate(rows, trace_rows, None, skip)
                 reasons = [f for f in failures if not f.startswith(_LEDGER_REASON_PREFIX)]
                 gate = GATE_FAIL if reasons else GATE_PASS_EXCEPT_LEDGER
     elif not rows:
@@ -375,6 +378,29 @@ def _review_doc(root: Path, csv_path: Path, all_rows: list[dict[str, str]]) -> t
                    else "プロジェクトのフォルダ配下にないため traceability を特定できません"]
     return ReviewDoc(csv_rel, project, document,
                      by_status, unresolved, gate, reasons, risks), warnings
+
+
+def _skip_conditions(root: Path, project: str | None, document: str) -> tuple[set[str], str | None]:
+    """Conditions the document's type skips, via config/projects/<project>.yaml documents:."""
+    if not project:
+        return set(), None
+    config = root / "config" / "projects" / f"{project}.yaml"
+    if not config.is_file():
+        return set(), None
+    try:
+        documents = load_simple_yaml(config).get("documents") or {}
+        if not isinstance(documents, dict):
+            raise ValueError("documents は「文書ファイル名: 文書種別」の対応で書く")
+        document_type = documents.get(document)
+        if not document_type:
+            return set(), None
+        skip = skip_conditions_for(root, str(document_type))
+        if skip - SKIPPABLE_CONDITIONS:
+            raise ValueError(f"外せない条件があります: {sorted(skip - SKIPPABLE_CONDITIONS)}")
+        return skip, None
+    except Exception as e:  # noqa: BLE001  (a broken config must not stop the dashboard)
+        rel = config.relative_to(root).as_posix()
+        return set(), f"{rel}: {document} の文書種別を使えませんでした（Quality Gate は全条件で判定）: {_first_line(e)}"
 
 
 def collect_reviews(root: Path) -> tuple[list[ReviewDoc], list[str]]:

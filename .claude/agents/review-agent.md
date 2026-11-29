@@ -103,6 +103,12 @@ failure_scenario, reason, recommendation, related_req_id, related_des_id,
 related_review_id, requires_human(yes/no)
 ```
 
+`category`には、レビュー観点の`id`（共通観点と、文書種別のレンズの観点）を書く。
+
+指摘とは別に、ledger転記確認の結果（`docs/<document>.ledger.csv`の`status=OPEN`の
+エントリが本文に転記済みか。未転記の`ledger_id`一覧）を、初回レビュー・再レビューの
+どちらでも必ず出力する。
+
 （再レビューの場合は、対象`review_id`ごとに以下も出力する）
 
 ```text

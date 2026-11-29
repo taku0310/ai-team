@@ -24,8 +24,9 @@ argument-hint: <document_type> <project> [document_filename]
 
 ## 手順
 
-1. `$3`が指定されていれば修正モード: `reviews/$2/$3.review.csv`から`status=OPEN`の
-   行を`scripts/review-management/`経由で抽出し、Agent Aに渡す。
+1. `$3`が指定されていれば修正モード: `scripts/review-management/list_open.py
+   --reviews reviews/$2/$3.review.csv --document $3.md --purpose fix`で`status=OPEN`の
+   行を抽出し、Agent Aに渡す。
    `git diff`で直前バージョンとの差分も確認できるようにする。
 2. `$3`が指定されていなければ新規作成モード: `config/projects/$2.yaml`の
    `inputs`に列挙された入力資料一式をAgent Aに渡す。
@@ -33,6 +34,9 @@ argument-hint: <document_type> <project> [document_filename]
 4. 出力された設計書を`docs/<document>.md`として書き込む。
    ASSUMPTION/OPEN_ISSUEの追記があれば`docs/<document>.ledger.csv`にも反映する。
    新規DES-IDがあれば`traceability/<project>.csv`にも反映する。
+   新規作成モードでは、`config/projects/$2.yaml`の`documents:`に
+   `<document>.md: $1`の1行を追記する（`/quality-gate`とダッシュボードが
+   文書種別を知るため）。
 5. `.claude/skills/version-management/SKILL.md`の手順でgitコミットする
    （`docs(design): <document> v{N}`）。
 6. 修正モードの場合、対応した`review_id`について

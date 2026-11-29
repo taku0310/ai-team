@@ -36,8 +36,10 @@ argument-hint: <document_type> <project> <document_filename>
    除去する（一致すればCLOSEDからの再オープン、未一致は次の採番へ）。
 5. `scripts/review-management/assign_ids.py`を実行し、未一致の指摘に
    `review_id`を採番して`reviews/$2/$3.review.csv`へ追記する。
-6. `scripts/review-management/validate_csv.py`を実行し、スキーマ違反
-   （カンマ混入・failure_scenario空欄・severity不正値等）がないか検証する。
+6. `scripts/review-management/validate_csv.py reviews/$2/$3.review.csv --document-type $1`
+   を実行し、スキーマ違反（カンマ混入・failure_scenario空欄・severity不正値・
+   レビュー観点のidでないcategory等）がないか検証する。
+   `docs/$3.ledger.csv`があれば`scripts/review-management/validate_ledger.py`でも検証する。
 7. `.claude/skills/version-management/SKILL.md`の手順でコミットする
    （`docs(review): $3 review v{N}`）。
 
@@ -45,6 +47,8 @@ argument-hint: <document_type> <project> <document_filename>
 
 - 更新された`reviews/$2/$3.review.csv`
 - 新規追加された`review_id`一覧とSeverity内訳
+- ledger転記確認の結果（未転記の`ledger_id`一覧。0件なら「すべて転記済み」）。
+  `/quality-gate`の`--ledger-verified-by agent_b`は、これが「すべて転記済み」のときだけ付ける
 - レビュー観点のうち「確認したが問題なし」の一覧
 - `requires_human=yes`と判定された項目の一覧
 

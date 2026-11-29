@@ -57,6 +57,13 @@ description: レビューCSVへのID採番・重複統合・Status遷移・Quali
 6. `version-management`SKILLの手順でコミットする
    （`docs(review): <document> review v{N}`）。
 
+補助スクリプト（`scripts/review-management/`）:
+
+- `list_open.py --purpose fix|re-review`: 修正（`/design`修正モード）・再レビュー（`/re-review`）に
+  渡す行を取り出す。再レビュー用は`fix_summary`を出さない。
+- `validate_ledger.py`: `docs/<document>.ledger.csv`の形式（`LED-`の番号、type、status）を検証する。
+- `validate_csv.py --document-type <type>`: `category`がレビュー観点の`id`かも検証する。
+
 ## 禁止事項
 
 - このSKILL（およびそれが呼ぶスクリプト）が、意味的な重複判定を

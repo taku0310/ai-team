@@ -454,7 +454,7 @@ re_review_verdict,re_reviewed_by,re_review_date
 | `version_detected` | 検出時のgitコミットSHA（短縮形）またはタグ（§6） |
 | `section` | 対象セクション番号・見出し |
 | `common_or_specific` | `common`（共通レビュー観点由来）/ `specific`（文書種別固有観点由来） |
-| `category` | レビュー観点名（例: Requirement / DataFlow / FailureMode / Testability） |
+| `category` | レビュー観点の id（共通観点 `review-dimensions-common.yaml` と文書種別のレンズの観点。例: `ambiguity` / `failure_mode` / `req_atomicity`）。`validate_csv.py --document-type` が検査する |
 | `severity` | `Critical / High / Medium / Low / Info` |
 | `issue` | 指摘内容（1文で要点。1指摘1問題とする） |
 | `failure_scenario` | 具体的にどんな状況で何が破綻するか（**必須。空欄は許可しない**） |
@@ -593,6 +593,10 @@ Version管理の実体として使う**。
    再レビューを経て`CLOSED`または`OPEN`に確定している）。
 5. `traceability/<project>.csv`上で、要求仕様書のすべてのREQ-IDに対応するDES-IDが
    最低1つ存在する（要求カバレッジ100%）。
+   ただし、文書種別の設定（`config/document-types/*.yaml`の`skip_close_conditions`）
+   でこの条件を外せる。要求仕様書はその段階でまだDES-IDを持たないため外している。
+   外せるのはこの条件だけで、他の条件は外せない（`scripts/quality-gate/evaluate.py`の
+   `SKIPPABLE_CONDITIONS`が強制する）。
 6. `docs/<document>.ledger.csv`の`OPEN_ISSUE`エントリが、設計書本文の
    「未確定事項」節に**すべて**転記されていること（サイドファイルと本文の
    不整合がないこと）。**この確認は自然言語の対応関係を読み取る必要があり

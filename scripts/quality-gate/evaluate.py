@@ -16,7 +16,13 @@ Usage:
         --reviews reviews/example/system-architecture.review.csv \
         --traceability traceability/example.csv \
         --document system-architecture.md \
-        [--ledger-verified-by agent_b]
+        [--ledger-verified-by agent_b] \
+        [--document-type requirements_spec]
+
+--document-type reads skip_close_conditions from the matching
+config/document-types/*.yaml. Only SKIPPABLE_CONDITIONS may be listed there:
+condition 6 (ledger) and the conditions about open items or human approval
+are never skippable.
 """
 from __future__ import annotations
 
@@ -31,6 +37,26 @@ from qframework import (  # noqa: E402
     SchemaViolation,
     read_csv_strict,
 )
+from simple_yaml import load_simple_yaml  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Condition ids from close-criteria-default.yaml that a document type may skip.
+# Only traceability coverage: a requirements spec has no DES-ids yet.
+SKIPPABLE_CONDITIONS = frozenset({"requirement_coverage_100"})
+
+
+def skip_conditions_for(root: Path, document_type: str) -> set[str]:
+    """skip_close_conditions of the config/document-types/*.yaml whose
+    document_type is `document_type`. ValueError if no such type."""
+    for path in sorted((root / "config" / "document-types").glob("*.yaml")):
+        data = load_simple_yaml(path)
+        if data.get("document_type") == document_type:
+            skip = data.get("skip_close_conditions") or []
+            if not isinstance(skip, list):
+                raise ValueError(f"{path.name}: skip_close_conditions must be a list")
+            return {str(s) for s in skip}
+    raise ValueError(f"unknown document type: {document_type}")
 
 
 def check_no_open_severity(rows: list[dict[str, str]], severity: str) -> list[str]:
@@ -101,7 +127,14 @@ def evaluate(
     review_rows: list[dict[str, str]],
     trace_rows: list[dict[str, str]],
     ledger_verified_by: str | None,
+    skip_conditions: set[str] | frozenset[str] = frozenset(),
 ) -> tuple[bool, list[str]]:
+    not_skippable = sorted(set(skip_conditions) - SKIPPABLE_CONDITIONS)
+    if not_skippable:
+        raise ValueError(
+            f"these conditions cannot be skipped: {not_skippable} "
+            f"(skippable: {sorted(SKIPPABLE_CONDITIONS)})"
+        )
     failures: list[str] = []
 
     open_critical = check_no_open_severity(review_rows, "Critical")
@@ -134,7 +167,10 @@ def evaluate(
     if blocked:
         failures.append(f"BLOCKED_HUMAN rows awaiting human decision: {blocked}")
 
-    uncovered_req = check_requirement_coverage(trace_rows)
+    uncovered_req = (
+        [] if "requirement_coverage_100" in skip_conditions
+        else check_requirement_coverage(trace_rows)
+    )
     if uncovered_req:
         failures.append(f"REQ-ids with no corresponding DES-id: {uncovered_req}")
 
@@ -166,6 +202,12 @@ def main() -> int:
         help="Set to e.g. 'agent_b' once Agent B has confirmed ledger<->body "
         "transcription for this version. Not inferred automatically.",
     )
+    parser.add_argument(
+        "--document-type",
+        default=None,
+        help="document_type of the document (e.g. requirements_spec); its "
+        "skip_close_conditions are not evaluated.",
+    )
     args = parser.parse_args()
 
     try:
@@ -175,14 +217,29 @@ def main() -> int:
         print(f"SCHEMA VIOLATION: {e}", file=sys.stderr)
         return 1
 
-    doc_rows = [r for r in review_rows if r["document"] == args.document]
-    passed, failures = evaluate(doc_rows, trace_rows, args.ledger_verified_by)
+    skip: set[str] = set()
+    if args.document_type:
+        try:
+            skip = skip_conditions_for(REPO_ROOT, args.document_type)
+            if skip - SKIPPABLE_CONDITIONS:
+                raise ValueError(f"not skippable: {sorted(skip - SKIPPABLE_CONDITIONS)}")
+        except ValueError as e:
+            print(f"CONFIG ERROR: {e}", file=sys.stderr)
+            return 1
 
+    doc_rows = [r for r in review_rows if r["document"] == args.document]
+    passed, failures = evaluate(doc_rows, trace_rows, args.ledger_verified_by, skip)
+
+    skipped = [f"  (not evaluated for {args.document_type}: {cid})" for cid in sorted(skip)]
     if passed:
         print(f"QUALITY GATE: PASS ({args.document} -> COMPLETED)")
+        for line in skipped:
+            print(line)
         return 0
 
     print(f"QUALITY GATE: FAIL ({args.document} remains BLOCKED/OPEN)")
+    for line in skipped:
+        print(line)
     for f in failures:
         print(f"  - {f}")
     return 1

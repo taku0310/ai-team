@@ -28,8 +28,14 @@ Agent Bが技術文書をレビューする際の汎用手順。**文書種別�
 5. `related_review_id`（意味的重複の候補）を付記する場合、それは提案であり
    確定ではないことを明記する。
 6. 指摘を`review-agent.md`の出力フォーマットで構造化する。
-7. `scripts/review-management/assign_ids.py`にレビュー結果を渡し、
-   `review_id`の採番・CSVへの追記を行わせる（あなた自身はIDを発行しない）。
+7. ledger転記確認: `docs/<document>.ledger.csv`の`status=OPEN`のエントリが、
+   本文の該当節（「未確定事項」「前提」等）にすべて転記されているかを確認し、
+   結果（転記済み／未転記の`ledger_id`一覧）を出力に含める。未転記があれば
+   通常の指摘としても出力する。初回レビューで指摘が0件でも、この確認は省略しない
+   （`/quality-gate`の条件6は、この結果をもって判定する）。
+8. 出力はここまで。`review_id`の採番とCSVへの追記は、`/review`コマンドが
+   `scripts/review-management/assign_ids.py`で行う。あなたはスクリプトを呼ばず、
+   IDも発行しない。
 
 ## 手順（再レビュー）
 
@@ -51,6 +57,9 @@ Agent Bが技術文書をレビューする際の汎用手順。**文書種別�
 
 ## 出力ルール
 
+- `category`には、レビュー観点の`id`を書く（共通観点
+  `review-dimensions-common.yaml`の`dimensions`と、文書種別のレンズの
+  `additional_dimensions`）。それ以外の値は`validate_csv.py --document-type`が弾く。
 - CSVフィールドにカンマを含めない。
 - 誤字脱字・文体のみの指摘は出力しない。
 - 1指摘1問題。`failure_scenario`のない指摘は出力しない。

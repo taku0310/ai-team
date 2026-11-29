@@ -12,3 +12,7 @@ required_sections:
 required_id_kinds:
   - REQ
 recommended_id_kinds: []
+# 要求仕様書の段階では DES-ID がまだないため、REQ→DES の網羅は判定しない。
+# 外せる条件は scripts/quality-gate/evaluate.py の SKIPPABLE_CONDITIONS だけ。
+skip_close_conditions:
+  - requirement_coverage_100

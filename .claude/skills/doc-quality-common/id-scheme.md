@@ -18,7 +18,7 @@ LED-xxx   ledger.csv（ASSUMPTION/OPEN_ISSUE台帳）のエントリID
 |---|---|---|
 | `REQ-xxx` | Agent A（要求仕様書を作成する場面） | 要求仕様書に新しい要求を記述するとき |
 | `DES-xxx` | Agent A | 設計書に新しいDECISIONを記述するとき。**採番したら同時に`traceability/<project>.csv`へ追記すること（義務。§design-agent.md参照）** |
-| `REV-xxx` | Review Management（`scripts/review-management/assign_ids.py`、決定的処理） | Agent Bが指摘を提出した後、Review Managementが一括採番する。Agent B自身はIDを採番しない |
+| `REV-xxx` | Review Management（`scripts/review-management/assign_ids.py`、決定的処理） | Agent Bが指摘を提出した後、`/review`コマンドが`assign_ids.py`を呼んで一括採番する。Agent B自身はIDを採番せず、スクリプトも呼ばない |
 | `TEST-xxx` | Agent A（テスト仕様書を作成する場面） | テスト仕様書に新しいテストケースを記述するとき |
 | `LED-xxx` | Agent A | ASSUMPTION/OPEN_ISSUEを記述するとき、同時にledger.csvへ追記する |
 
