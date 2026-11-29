@@ -142,3 +142,50 @@ def test_collect_stale_and_unreadable_plan_warnings(tmp_path):
     assert "docs/superpowers/plans/p.md: チェックが古い可能性あり（その後のコミット 1 件）" in d.warnings
     assert "docs/superpowers/plans/bad.md: 読み込めませんでした" in d.warnings
     assert [p.read_error for p in collect_plans(tmp_path)] == [True, False]
+
+
+def test_gate_unknown_on_header_only_review_csv(tmp_path):
+    _write_csv(tmp_path / "reviews/p1/arch.review.csv", REVIEW_CSV_COLUMNS, [])
+    _trace(tmp_path)
+    r = collect_reviews(tmp_path)[0][0]
+    assert r.gate == GATE_UNKNOWN
+    assert r.gate_reasons == ["レビュー CSV に arch.md の指摘行がありません"]
+
+
+def test_gate_unknown_when_document_column_does_not_match(tmp_path):
+    _write_csv(tmp_path / "reviews/p1/arch.review.csv", REVIEW_CSV_COLUMNS,
+               [_review("REV-1", "Medium", "CLOSED", doc="docs/arch.md")])
+    _trace(tmp_path)
+    r = collect_reviews(tmp_path)[0][0]
+    assert r.gate == GATE_UNKNOWN
+    assert r.gate_reasons == ["レビュー CSV に arch.md の指摘行がありません"]
+
+
+def test_gate_unknown_on_header_only_traceability(tmp_path):
+    _write_csv(tmp_path / "reviews/p1/arch.review.csv", REVIEW_CSV_COLUMNS,
+               [_review("REV-1", "Medium", "CLOSED")])
+    _write_csv(tmp_path / "traceability/p1.csv", TRACEABILITY_CSV_COLUMNS, [])
+    r = collect_reviews(tmp_path)[0][0]
+    assert r.gate == GATE_UNKNOWN
+    assert r.gate_reasons == ["traceability に行がありません"]
+    assert r.by_status == {"CLOSED": 1}
+
+
+def test_broken_traceability_is_warning_not_crash(tmp_path):
+    _write_csv(tmp_path / "reviews/p1/arch.review.csv", REVIEW_CSV_COLUMNS,
+               [_review("REV-1", "Medium", "CLOSED")])
+    t = tmp_path / "traceability/p1.csv"
+    t.parent.mkdir(parents=True)
+    t.write_bytes(b"\xff\xfe\x00\x80bad")
+    reviews, warnings = collect_reviews(tmp_path)
+    assert reviews[0].gate == GATE_UNKNOWN
+    assert len(warnings) == 1
+    assert warnings[0].startswith("traceability/p1.csv: traceability を読み込めませんでした: ")
+    assert "\n" not in warnings[0]
+
+
+def test_bad_review_schema_warning_is_one_line(tmp_path):
+    p = tmp_path / "reviews/p1/arch.review.csv"
+    p.parent.mkdir(parents=True)
+    p.write_text("a,b\n1,2\n", encoding="utf-8")
+    assert "\n" not in collect_reviews(tmp_path)[1][0]

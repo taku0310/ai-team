@@ -299,7 +299,11 @@ def weekly_counts(commits: list[Commit], today: date, weeks: int = 12) -> list[t
     return [(s.isoformat(), counts[s.isoformat()]) for s in starts]
 
 
-def _review_doc(root: Path, csv_path: Path, rows_by_path: list[dict[str, str]]) -> ReviewDoc:
+def _first_line(e: BaseException) -> str:
+    return (str(e).splitlines() or [type(e).__name__])[0]
+
+
+def _review_doc(root: Path, csv_path: Path, rows_by_path: list[dict[str, str]]) -> tuple[ReviewDoc, list[str]]:
     rel = csv_path.relative_to(root / REVIEWS_DIR)
     project = rel.parts[0] if len(rel.parts) > 1 else None
     document = csv_path.name[: -len(".review.csv")] + ".md"
@@ -318,18 +322,25 @@ def _review_doc(root: Path, csv_path: Path, rows_by_path: list[dict[str, str]]) 
     ]
 
     gate, reasons = GATE_UNKNOWN, []
+    warnings: list[str] = []
     trace_path = root / TRACEABILITY_DIR / f"{project}.csv" if project else None
     if trace_path is not None and trace_path.is_file():
+        trace_rows = None
         try:
             trace_rows = read_csv_strict(trace_path, TRACEABILITY_CSV_COLUMNS)
-        except SchemaViolation:
-            trace_rows = None
+        except (SchemaViolation, OSError, UnicodeDecodeError) as e:
+            warnings.append(f"{trace_path.relative_to(root).as_posix()}: traceability を読み込めませんでした: {_first_line(e)}")
         if trace_rows is not None:
-            _, failures = evaluate(rows, trace_rows, None)
-            reasons = [f for f in failures if not f.startswith(_LEDGER_REASON_PREFIX)]
-            gate = GATE_FAIL if reasons else GATE_PASS_EXCEPT_LEDGER
+            if not rows:
+                reasons = [f"レビュー CSV に {document} の指摘行がありません"]
+            elif not trace_rows:
+                reasons = ["traceability に行がありません"]
+            else:
+                _, failures = evaluate(rows, trace_rows, None)
+                reasons = [f for f in failures if not f.startswith(_LEDGER_REASON_PREFIX)]
+                gate = GATE_FAIL if reasons else GATE_PASS_EXCEPT_LEDGER
     return ReviewDoc(csv_path.relative_to(root).as_posix(), project, document,
-                     by_status, unresolved, gate, reasons, risks)
+                     by_status, unresolved, gate, reasons, risks), warnings
 
 
 def collect_reviews(root: Path) -> tuple[list[ReviewDoc], list[str]]:
@@ -341,9 +352,11 @@ def collect_reviews(root: Path) -> tuple[list[ReviewDoc], list[str]]:
         try:
             rows = read_csv_strict(f, REVIEW_CSV_COLUMNS)
         except (SchemaViolation, OSError, UnicodeDecodeError) as e:
-            warnings.append(f"{rel}: 読み込めませんでした（{e}）")
+            warnings.append(f"{rel}: 読み込めませんでした（{_first_line(e)}）")
             continue
-        docs.append(_review_doc(root, f, rows))
+        doc, doc_warnings = _review_doc(root, f, rows)
+        docs.append(doc)
+        warnings += doc_warnings
     return docs, warnings
 
 
