@@ -33,6 +33,9 @@ argument-hint: <document_type> <project> [document_filename]
 4. 出力された設計書を`docs/<document>.md`として書き込む。
    ASSUMPTION/OPEN_ISSUEの追記があれば`docs/<document>.ledger.csv`にも反映する。
    新規DES-IDがあれば`traceability/<project>.csv`にも反映する。
+   新規作成モードでは、`config/projects/$2.yaml`の`documents:`に
+   `<document>.md: $1`の1行を追記する（`/quality-gate`とダッシュボードが
+   文書種別を知るため）。
 5. `.claude/skills/version-management/SKILL.md`の手順でgitコミットする
    （`docs(design): <document> v{N}`）。
 6. 修正モードの場合、対応した`review_id`について

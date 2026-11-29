@@ -593,6 +593,10 @@ Version管理の実体として使う**。
    再レビューを経て`CLOSED`または`OPEN`に確定している）。
 5. `traceability/<project>.csv`上で、要求仕様書のすべてのREQ-IDに対応するDES-IDが
    最低1つ存在する（要求カバレッジ100%）。
+   ただし、文書種別の設定（`config/document-types/*.yaml`の`skip_close_conditions`）
+   でこの条件を外せる。要求仕様書はその段階でまだDES-IDを持たないため外している。
+   外せるのはこの条件だけで、他の条件は外せない（`scripts/quality-gate/evaluate.py`の
+   `SKIPPABLE_CONDITIONS`が強制する）。
 6. `docs/<document>.ledger.csv`の`OPEN_ISSUE`エントリが、設計書本文の
    「未確定事項」節に**すべて**転記されていること（サイドファイルと本文の
    不整合がないこと）。**この確認は自然言語の対応関係を読み取る必要があり

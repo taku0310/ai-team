@@ -236,3 +236,36 @@ def test_collect_commits_survives_invalid_utf8_subject(tmp_path):
     commits, warnings = collect_commits(tmp_path)
     assert warnings == []
     assert len(commits) == 2 and commits[0].subject.startswith("bad ")
+
+
+def _req_only(root):
+    _write_csv(root / "reviews/p1/req.review.csv", REVIEW_CSV_COLUMNS,
+               [_review("REV-1", "Medium", "CLOSED", doc="req.md")])
+    _write_csv(root / "traceability" / "p1.csv", TRACEABILITY_CSV_COLUMNS, [{"req_id": "REQ-1"}])
+    types = root / "config" / "document-types"
+    types.mkdir(parents=True)
+    (types / "requirements-spec.yaml").write_text(
+        "document_type: requirements_spec\nskip_close_conditions:\n  - requirement_coverage_100\n",
+        encoding="utf-8")
+
+
+def test_gate_uses_document_type_from_project_config(tmp_path):
+    _req_only(tmp_path)
+    reviews, _ = collect_reviews(tmp_path)
+    assert reviews[0].gate == GATE_FAIL  # no mapping: coverage is still checked
+    (tmp_path / "config" / "projects").mkdir(parents=True)
+    (tmp_path / "config/projects/p1.yaml").write_text(
+        "project: p1\ndocuments:\n  req.md: requirements_spec\n", encoding="utf-8")
+    reviews, warnings = collect_reviews(tmp_path)
+    assert warnings == []
+    assert reviews[0].gate == GATE_PASS_EXCEPT_LEDGER, reviews[0].gate_reasons
+
+
+def test_unknown_document_type_is_warning(tmp_path):
+    _req_only(tmp_path)
+    (tmp_path / "config" / "projects").mkdir(parents=True)
+    (tmp_path / "config/projects/p1.yaml").write_text(
+        "project: p1\ndocuments:\n  req.md: nope\n", encoding="utf-8")
+    reviews, warnings = collect_reviews(tmp_path)
+    assert reviews[0].gate == GATE_FAIL
+    assert any("nope" in w for w in warnings)
