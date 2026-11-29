@@ -376,7 +376,7 @@
 - Modify: `CLAUDE.md`（「進め方」に2行加える）、`README.md`（「中身」の表に1行、使い方の節を1つ）
 - Test: `tests/hooks/test_settings.py` のような既存の検査は不要。`check_no_project_names.py` が通ることで確かめる。
 
-- [ ] **Step 1: `.claude/commands/dashboard.md` を書く**
+- [x] **Step 1: `.claude/commands/dashboard.md` を書く**
   - frontmatter: `description: 進捗ダッシュボード（目的・成果・課題・リスク）を生成し、求められたら Artifact で公開する`
   - 手順:
     1. `python3 scripts/dashboard/build.py` を実行する。
@@ -384,16 +384,16 @@
     3. 台帳がない、または古いときは、リスクと目的を書くよう提案する（書くかどうかはユーザーが決める）。
     4. ユーザーが公開を求めたときだけ、`build/dashboard.html` を Artifact で公開してリンクを返す。公開は毎回確認する。上司が開けない場合は、HTML ファイルを直接渡すよう案内する。
 
-- [ ] **Step 2: CLAUDE.md の「進め方」に次の2行を加える**
+- [x] **Step 2: CLAUDE.md の「進め方」に次の2行を加える**
   - `計画書の Step を終えたら、その場でチェック（- [x]）を付けてから次へ進む。進捗ダッシュボードの数字がこれで決まる。`
   - `作業中に、目的の達成を妨げるおそれ（リスク）に気づいたら、docs/status/status.yaml への追記を提案する。追記するかどうかはユーザーが決める。`
 
-- [ ] **Step 3: README を更新する**
+- [x] **Step 3: README を更新する**
   - 「中身」の表に、ダッシュボードの行を加える。
   - 「進捗ダッシュボード」の節を加える。中身は、生成のコマンド、台帳の場所、公開のしかた。
 
-- [ ] **Step 4: 確かめる**
+- [x] **Step 4: 確かめる**
   Run: `python3 scripts/check.py && python3 scripts/ci/check_no_project_names.py`
   Expected: どちらも成功
 
-- [ ] **Step 5: コミットする**（`/dashboard コマンドと、チェックとリスクの運用ルールを加える`）
+- [x] **Step 5: コミットする**（`/dashboard コマンドと、チェックとリスクの運用ルールを加える`）
