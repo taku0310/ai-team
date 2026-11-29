@@ -23,6 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 QUICK: list[list[str]] = [
     [sys.executable, "tests/run_tests.py", "tests/quality-framework/unit"],
     [sys.executable, "tests/run_tests.py", "tests/hooks"],
+    [sys.executable, "tests/run_tests.py", "tests/dashboard"],
     # e.g. ["npm", "run", "lint"], ["swift", "test"]
 ]
 

@@ -21,3 +21,6 @@ __pycache__/
 # Claude Code (personal settings / Superpowers scratch)
 .claude/settings.local.json
 .superpowers/
+
+# Generated output (progress dashboard)
+build/
