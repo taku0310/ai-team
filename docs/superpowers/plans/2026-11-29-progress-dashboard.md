@@ -85,7 +85,7 @@
   - ファイルがないときは `StatusData(exists=False, ...)` と空の警告を返す。
   - 読めないとき（simple_yaml の例外）は、`exists=True` で中身を空にし、警告を1件返す。
 
-- [ ] **Step 1: 失敗するテストを書く**（`tests/dashboard/test_status.py`）
+- [x] **Step 1: 失敗するテストを書く**（`tests/dashboard/test_status.py`）
   - `test_load_status_valid`: 設計書の例と同じ YAML を読む。
     - `goals[0].id == "G1"`、`goals[0].due == "2026-12-20"`
     - `risks[0].impact == "高"`、`risks[0].goal == "G1"`
@@ -99,37 +99,37 @@
     - `goals:` が空で `risks: []` → `exists is True`、両方とも `[]`、警告は `[]`
   - `test_load_status_unparseable`: `goals: [a, b]`（flow 形式）→ 警告が1件、`goals == []`
 
-- [ ] **Step 2: テストが失敗することを確かめる**
+- [x] **Step 2: テストが失敗することを確かめる**
   Run: `python3 tests/run_tests.py tests/dashboard`
   Expected: FAIL（`collect` が見つからない）
 
-- [ ] **Step 3: `load_status` を実装する**
+- [x] **Step 3: `load_status` を実装する**
   - 値の検査には `IMPACT_LEVELS` を使う。`likelihood` にも同じものを使う。
   - 必須の項目が欠けている場合も警告にする。必須は、目的では `id`・`title`、リスクでは `id`・`goal`・`title`・`impact`・`likelihood`・`status`。
   - 日付は文字列のまま持つ。
 
-- [ ] **Step 4: ひな形 `docs/status/status.yaml` を置く**
+- [x] **Step 4: ひな形 `docs/status/status.yaml` を置く**
   中身は次のとおり。
   - `project:` と `updated:` は空
   - `goals: []` と `risks: []`
   - 設計書の記入例を、そのまま `#` のコメントとして書く
   - 「値の中に `#` を書かない（コメントとして消える）」という注意書き
 
-- [ ] **Step 5: テストが通ることを確かめる**
+- [x] **Step 5: テストが通ることを確かめる**
   Run: `python3 tests/run_tests.py tests/dashboard`
   Expected: 全件 PASS
 
-- [ ] **Step 6: hook に検査を加える**
+- [x] **Step 6: hook に検査を加える**
   - テスト（`tests/hooks/test_check_docs.py`）を先に書く。
     - `test_status_yaml_with_bad_value_reports`: `tmp_path/docs/status/status.yaml` に `impact: 特大` のリスクを書くと、`check_docs.check_file` が `None` 以外を返す。
     - `test_valid_status_yaml_passes`: 正しい台帳なら `None` を返す。
   - 実装: `check_file` で `rel == Path("docs/status/status.yaml")` のときに `collect.load_status` を呼ぶ。警告があれば、`台帳 docs/status/status.yaml に問題があります。直してください:` に続けて警告を並べた文を返す。
 
-- [ ] **Step 7: 確かめる**
+- [x] **Step 7: 確かめる**
   Run: `python3 tests/run_tests.py tests/hooks && python3 tests/run_tests.py tests/dashboard`
   Expected: 全件 PASS
 
-- [ ] **Step 8: コミットする**（`目的とリスクの台帳を読み、hook で検査する`）
+- [x] **Step 8: コミットする**（`目的とリスクの台帳を読み、hook で検査する`）
 
 ### Task 2: 計画書の Task の状態と「チェックが古い」警告
 
