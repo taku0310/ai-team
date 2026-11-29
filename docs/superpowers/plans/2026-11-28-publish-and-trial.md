@@ -30,12 +30,12 @@
 
 ### Task 1: gh を入れて、PR を出す
 
-- [ ] **Step 1:** `brew install gh` を実行する。Expected: `gh --version` が表示される。
-- [ ] **Step 2:** ユーザーに `gh auth login` の実行を頼み、終わるのを待つ。Expected: `gh auth status` で Logged in。
-- [ ] **Step 3:** `git push -u origin feature/personal-dev-base`
-- [ ] **Step 4:** `gh pr create --draft --base main --title "個人開発ベースを作る" --body <下記>`
+- [x] **Step 1:** `brew install gh` を実行する。Expected: `gh --version` が表示される。
+- [x] **Step 2:** ユーザーに `gh auth login` の実行を頼み、終わるのを待つ。Expected: `gh auth status` で Logged in。
+- [x] **Step 3:** `git push -u origin feature/personal-dev-base`
+- [x] **Step 4:** `gh pr create --draft --base main --title "個人開発ベースを作る" --body <下記>`
   - 本文に入れるもの: 概要、中身の表、テスト件数、レビューで直した点、後続の修正（Task 3〜6）も同じ PR に積むこと、最後に `🤖 Generated with [Claude Code](https://claude.com/claude-code)`。
-- [ ] **Step 5:** `gh pr checks --watch`。Expected: `check` が pass。失敗したらログを読んで直す（systematic-debugging）。
+- [x] **Step 5:** `gh pr checks --watch`。Expected: `check` が pass。失敗したらログを読んで直す（systematic-debugging）。
 
 ### Task 2: 設計書の「本PoC」参照を直す
 
@@ -104,15 +104,15 @@ def test_new_rm_targets_do_not_overblock():
 
 作業フォルダ: `$SCRATCH/trial-kakeibo`（`$SCRATCH` = この会話の scratchpad）
 
-- [ ] **Step 1:** `git clone /Users/nakazawatakuma/Public/github/ai-team $SCRATCH/trial-kakeibo -b feature/personal-dev-base` で複製し、`git remote remove origin` する。
-- [ ] **Step 2:** README の「複製後にやること」を上から実行する。
+- [x] **Step 1:** `git clone /Users/nakazawatakuma/Public/github/ai-team $SCRATCH/trial-kakeibo -b feature/personal-dev-base` で複製し、`git remote remove origin` する。
+- [x] **Step 2:** README の「複製後にやること」を上から実行する。
   - CLAUDE.md を「家計簿 Web アプリ（架空）」で埋める。
   - `config/projects/kakeibo.yaml` を作る。
   - ベース専用のチェックを消す。
   - `docs/superpowers/` を空にする。
-- [ ] **Step 3:** `python3 scripts/check.py` を実行する。Expected: 成功。失敗したら、README の手順の抜けとして記録する。
-- [ ] **Step 4:** 要求の入力として `docs/system-concept.md` を書く。架空の家計簿アプリの、目的・利用者・主な機能3〜5個を、半ページ程度で。
-- [ ] **Step 5:** 試作のフォルダの中で `/run-cycle requirements_spec kakeibo` の手順を実行する。
+- [x] **Step 3:** `python3 scripts/check.py` を実行する。Expected: 成功。失敗したら、README の手順の抜けとして記録する。
+- [x] **Step 4:** 要求の入力として `docs/system-concept.md` を書く。架空の家計簿アプリの、目的・利用者・主な機能3〜5個を、半ページ程度で。
+- [x] **Step 5:** 試作のフォルダの中で `/run-cycle requirements_spec kakeibo` の手順を実行する。
   - `.claude/commands/run-cycle.md` の状態遷移に従う。
   - design-agent / review-agent はサブエージェントとして起動し、作業ディレクトリを試作のフォルダにする。
   - BLOCKED か COMPLETED に達するまで、または `max_iterations` に達するまで続ける。
@@ -121,9 +121,9 @@ def test_new_rm_targets_do_not_overblock():
     - hook に止められたコマンドと理由
     - スクリプトのエラー
     - 手順書と実際の動きの食い違い
-- [ ] **Step 6:** 記録した問題のうち、ベース側の不具合は、ベースのリポジトリで直す。
+- [x] **Step 6:** 記録した問題のうち、ベース側の不具合は、ベースのリポジトリで直す。
   - hook やスクリプトの不具合は、テストを先に書いてから直す。
   - 手順書の不具合は、文書を直す。
   - それぞれコミットしてプッシュする。
-- [ ] **Step 7:** 結果を「ai-team 個人開発ベース：実績と課題」ドキュメントに追記する（「試用の結果」の節を追加する。課題の表と次にやることも更新する）。
+- [x] **Step 7:** 結果を「ai-team 個人開発ベース：実績と課題」ドキュメントに追記する（「試用の結果」の節を追加する。課題の表と次にやることも更新する）。
 - [ ] **Step 8:** `gh pr checks --watch` で緑を確かめ、ユーザーにマージと Template repository の設定を頼む。
