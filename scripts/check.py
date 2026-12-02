@@ -89,7 +89,8 @@ def main(argv: list[str]) -> int:
     env = {**os.environ, "AI_BASE_IN_CHECK": "1"}
     for cmd in commands:
         print(f"$ {' '.join(cmd)}", flush=True)
-        result = subprocess.run(cmd, cwd=REPO_ROOT, env=env)
+        # stdin is always empty: some tools (astro check) wait forever on an inherited open stdin.
+        result = subprocess.run(cmd, cwd=REPO_ROOT, env=env, stdin=subprocess.DEVNULL)
         if result.returncode != 0:
             print(f"FAILED ({result.returncode}): {' '.join(cmd)}", flush=True)
             return result.returncode

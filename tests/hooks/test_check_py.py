@@ -77,3 +77,36 @@ def test_copied_project_with_filled_slots_runs_everything(tmp_path):
 def test_slug_match_ignores_case(tmp_path):
     root = _repo(tmp_path, "https://github.com/Owner/Base.git", "owner/base")
     assert check.is_base_repo(root)
+
+
+def test_commands_get_closed_stdin(tmp_path):
+    # Some tools (astro check) wait on an open stdin and never finish. check.py must give
+    # every command an empty stdin, whatever stdin it was itself started with.
+    root = _repo(tmp_path, "https://github.com/owner/app.git")
+    reader = [sys.executable, "-c", "import sys; sys.stdin.read()"]
+    p = subprocess.Popen([sys.executable, "-c",
+                          "import sys; sys.path.insert(0, sys.argv[1]); import check; "
+                          "check.BASE[:] = []; check.QUICK[:] = [" + repr(reader) + "]; check.FULL[:] = []; "
+                          "check.REPO_ROOT = __import__('pathlib').Path(sys.argv[2]); "
+                          "sys.exit(check.main(['--quick']))",
+                          str(REPO_ROOT / "scripts"), str(root)],
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        p.wait(timeout=10)  # stdin left open on purpose: never written to, never closed
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.communicate()
+        raise AssertionError("check.py の子プロセスが開いたままの stdin を待って止まった")
+    assert p.returncode == 0
+    p.stdin.close()
+    p.stdout.close()
+
+
+def test_gitignore_build_is_only_the_root_output():
+    # The dashboard writes build/ at the root. A bare `build/` rule also hid tests/build/
+    # (a copied web app's post-build tests) from git.
+    def ignored(path):
+        return subprocess.run(["git", "-C", str(REPO_ROOT), "check-ignore", "-q", "--no-index", path]).returncode == 0
+    assert ignored("build/dashboard.html")
+    assert not ignored("tests/build/pages.test.ts")
+    assert not ignored("src/build/x.py")
