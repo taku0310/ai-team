@@ -2,7 +2,7 @@
 # 値の中に # を書かない（コメントとして消える）。
 # 複製したら、下の project / goals / risks をそのプロジェクトのものに書き換える。
 project: ai-team 個人開発ベース
-updated: 2026-11-29
+updated: 2026-12-06
 goals:
   - id: G1
     title: 最初の実プロジェクトを、このベースから複製して始める
@@ -13,8 +13,8 @@ risks:
     impact: 高
     likelihood: 中
     countermeasure: 手元の複製で hook と check.py を確かめる。実プロジェクトでも初日に /run-cycle を一度通す
-    status: 対策中
-    updated: 2026-11-29
+    status: 監視中
+    updated: 2026-12-06
   - id: R2
     goal: G1
     title: ベースを直しても複製先には届かず、プロジェクトごとに同じ直しが要るおそれ
