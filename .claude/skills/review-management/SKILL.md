@@ -40,7 +40,8 @@ description: レビューCSVへのID採番・重複統合・Status遷移・Quali
    - 一致した場合: 既存`review_id`の`status`を更新する
      （再発なら`OPEN`に戻す、初出の一致なら何もしない）。
    - 一致しない場合: `scripts/review-management/assign_ids.py`で
-     新規`review_id`を採番する。
+     新規`review_id`を採番する。`--traceability traceability/<project>.csv`を付け、
+     指摘が指す REQ/DES を`rev_id`の行として対応表に入れる。
 3. `scripts/review-management/validate_csv.py`を実行し、以下を検証する。
    - `failure_scenario`が全行で空でないか
    - CSVフィールドにカンマ（`,`）が含まれていないか

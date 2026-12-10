@@ -58,3 +58,33 @@ def test_scan_ids_ignores_ids_inside_fenced_code_blocks(tmp_path):
     assert "REQ-777" in found
     assert "REQ-005" not in found
     assert "DES-012" not in found
+
+
+def _project_with_one_uncovered_req(root):
+    (root / "traceability").mkdir()
+    (root / "docs").mkdir()
+    header = ",".join(TRACEABILITY_CSV_COLUMNS)
+    blank = ",".join("REQ-001" if c == "req_id" else "" for c in TRACEABILITY_CSV_COLUMNS)
+    (root / "traceability" / "demo.csv").write_text(f"{header}\n{blank}\n", encoding="utf-8")
+    types = root / "config" / "document-types"
+    types.mkdir(parents=True)
+    (types / "requirements-spec.yaml").write_text(
+        "document_type: requirements_spec\nskip_close_conditions:\n  - requirement_coverage_100\n", encoding="utf-8"
+    )
+    (types / "basic-design.yaml").write_text("document_type: basic_design\n", encoding="utf-8")
+
+
+def test_uncovered_req_fails_without_document_type(tmp_path):
+    _project_with_one_uncovered_req(tmp_path)
+    assert check_coverage.check_project(tmp_path, "demo") is False
+
+
+def test_document_type_that_skips_req_coverage_passes(tmp_path):
+    # A requirements spec has no DES-ids yet (same rule as evaluate.py --document-type).
+    _project_with_one_uncovered_req(tmp_path)
+    assert check_coverage.check_project(tmp_path, "demo", document_type="requirements_spec") is True
+
+
+def test_document_type_that_does_not_skip_still_fails(tmp_path):
+    _project_with_one_uncovered_req(tmp_path)
+    assert check_coverage.check_project(tmp_path, "demo", document_type="basic_design") is False

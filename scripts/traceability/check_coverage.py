@@ -25,8 +25,14 @@ Checks (per project):
      reviews/<project>/*.review.csv (uniqueness is per-project, not global,
      since two projects may independently number REV-001).
 
+With --document-type, the conditions that document type lists in
+skip_close_conditions are not evaluated (same rule as
+scripts/quality-gate/evaluate.py). A requirements spec skips check 1,
+because it has no DES-ids yet.
+
 Usage:
     python3 scripts/traceability/check_coverage.py --project-root . --project example
+    python3 scripts/traceability/check_coverage.py --project example --document-type requirements_spec
     python3 scripts/traceability/check_coverage.py --project-root .   # audits every project found
 """
 from __future__ import annotations
@@ -37,12 +43,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality-gate"))
 from qframework import (  # noqa: E402
     REVIEW_CSV_COLUMNS,
     TRACEABILITY_CSV_COLUMNS,
     SchemaViolation,
     read_csv_strict,
 )
+from evaluate import skip_conditions_for  # noqa: E402
 
 ID_PATTERN = re.compile(r"\b(REQ|DES|TEST)-(\d{3})\b")
 
@@ -120,8 +128,10 @@ def discover_projects(root: Path) -> list[str]:
     return sorted(p.stem for p in trace_dir.glob("*.csv"))
 
 
-def check_project(root: Path, project: str) -> bool:
-    """Run all checks for a single project. Returns True if OK."""
+def check_project(root: Path, project: str, document_type: str | None = None) -> bool:
+    """Run all checks for a single project. Returns True if OK.
+    document_type: skip the conditions that type lists in skip_close_conditions."""
+    skip = skip_conditions_for(root, document_type) if document_type else set()
     trace_path = root / "traceability" / f"{project}.csv"
     reviews_dir = root / "reviews" / project
 
@@ -138,7 +148,9 @@ def check_project(root: Path, project: str) -> bool:
     review_id_problems = check_review_id_hygiene(reviews_dir) if reviews_dir.exists() else []
 
     ok = True
-    if uncovered_req:
+    if uncovered_req and "requirement_coverage_100" in skip:
+        print(f"[{project}] REQ-ids with no corresponding DES-id: not evaluated for {document_type}")
+    elif uncovered_req:
         ok = False
         print(f"[{project}] REQ-ids with no corresponding DES-id: {uncovered_req}")
     if orphan_des:
@@ -169,6 +181,12 @@ def main() -> int:
         help="Audit only this project (traceability/<project>.csv). "
         "Omit to audit every project found under traceability/.",
     )
+    parser.add_argument(
+        "--document-type",
+        default=None,
+        help="Skip the conditions this document type lists in skip_close_conditions "
+        "(config/document-types/*.yaml), as evaluate.py does.",
+    )
     args = parser.parse_args()
     root = args.project_root
 
@@ -179,7 +197,7 @@ def main() -> int:
 
     all_ok = True
     for project in projects:
-        if not check_project(root, project):
+        if not check_project(root, project, args.document_type):
             all_ok = False
 
     return 0 if all_ok else 1
