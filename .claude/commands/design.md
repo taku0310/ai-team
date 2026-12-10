@@ -7,9 +7,11 @@ argument-hint: <document_type> <project> [document_filename]
 
 ## 入力
 
-- `$1`: `document_type`（`config/document-types/*.yaml`のいずれか。例: `system_architecture`）
-- `$2`: `project`（`config/projects/*.yaml`のいずれか。例: `example`）
-- `$3`（省略可）: 既存の設計書ファイル名（修正モード）。省略時は新規作成モード。
+引数は `$ARGUMENTS`（空白区切り）。左から順に次の名前で読み、以下の手順ではこの名前（`<...>`）で参照する。
+
+- `<document_type>`: `config/document-types/*.yaml`のいずれか。例: `system_architecture`
+- `<project>`: `config/projects/*.yaml`のいずれか。例: `example`
+- `<document>`（省略可）: 既存の設計書ファイル名（修正モード）。省略時は新規作成モード。
 
 ## 実行Agent
 
@@ -19,24 +21,25 @@ argument-hint: <document_type> <project> [document_filename]
 
 - `.claude/skills/doc-quality-common/`
 - `.claude/skills/doc-design/`
-- `config/document-types/` のうち `document_type: $1` と書かれた yaml（ファイル名はハイフン表記。例: `requirements_spec` → `requirements-spec.yaml`）。テンプレートはその `template:` 欄で決まる
-- `config/projects/$2.yaml`
+- `config/document-types/` のうち `document_type: <document_type>` と書かれた yaml（ファイル名はハイフン表記。例: `requirements_spec` → `requirements-spec.yaml`）。テンプレートはその `template:` 欄で決まる
+- `config/projects/<project>.yaml`
 
 ## 手順
 
-1. `$3`が指定されていれば修正モード: `scripts/review-management/list_open.py
-   --reviews reviews/$2/$3.review.csv --document $3.md --purpose fix`で`status=OPEN`の
+1. `<document>`が指定されていれば修正モード: `scripts/review-management/list_open.py
+   --reviews reviews/<project>/<document>.review.csv --document <document>.md --purpose fix`で`status=OPEN`の
    行を抽出し、Agent Aに渡す。
    `git diff`で直前バージョンとの差分も確認できるようにする。
-2. `$3`が指定されていなければ新規作成モード: `config/projects/$2.yaml`の
+2. `<document>`が指定されていなければ新規作成モード: `config/projects/<project>.yaml`の
    `inputs`に列挙された入力資料一式をAgent Aに渡す。
 3. design-agentを起動し、設計書本文を出力させる。
 4. 出力された設計書を`docs/<document>.md`として書き込む。
    ASSUMPTION/OPEN_ISSUEの追記があれば`docs/<document>.ledger.csv`にも反映する。
    新規DES-IDがあれば`traceability/<project>.csv`にも反映する。
-   新規作成モードでは、`config/projects/$2.yaml`の`documents:`に
-   `<document>.md: $1`の1行を追記する（`/quality-gate`とダッシュボードが
-   文書種別を知るため）。
+   新規作成モードでは、`config/projects/<project>.yaml`の`documents:`に
+   `<document>.md: <document_type>`の1行を追記する（`/quality-gate`とダッシュボードが
+   文書種別を知るため）。同じ行がすでにあれば追記しない。同じファイル名に別の文書種別が
+   登録されていれば、上書きせずに停止し、どちらが正しいかを利用者に確認する。
 5. `.claude/skills/version-management/SKILL.md`の手順でgitコミットする
    （`docs(design): <document> v{N}`）。
 6. 修正モードの場合、対応した`review_id`について
