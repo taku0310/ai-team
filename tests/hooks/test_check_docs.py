@@ -89,3 +89,27 @@ def test_ledger_csv_is_validated(tmp_path):
     assert reason is not None and "FACT" in reason
     ledger.write_text(",".join(LEDGER_CSV_COLUMNS) + "\nLED-001,req.md,§1,ASSUMPTION,s,r,OPEN\n", encoding="utf-8")
     assert check_docs.check_file(ledger, tmp_path) is None
+
+
+VERIFY_HEADER = "| 対象 | 状態 | 照合で直したこと | 人に見てほしい点 |\n|---|---|---|---|\n"
+
+
+def test_valid_verification_record_passes(tmp_path):
+    (tmp_path / "docs" / "verification").mkdir(parents=True)
+    rec = tmp_path / "docs" / "verification" / "2026-12-15-x.md"
+    rec.write_text("# x\n\n" + VERIFY_HEADER + "| a.md | 未確認 | | |\n", encoding="utf-8")
+    assert check_docs.check_file(rec, tmp_path) is None
+
+
+def test_broken_verification_record_reports(tmp_path):
+    (tmp_path / "docs" / "verification").mkdir(parents=True)
+    rec = tmp_path / "docs" / "verification" / "2026-12-15-x.md"
+    rec.write_text("| 対象 | 状態 |\n|---|---|\n| a.md | 未確認 |\n", encoding="utf-8")
+    assert check_docs.check_file(rec, tmp_path) is not None
+
+
+def test_other_docs_markdown_is_ignored(tmp_path):
+    (tmp_path / "docs").mkdir()
+    note = tmp_path / "docs" / "notes.md"
+    note.write_text("表はない\n", encoding="utf-8")
+    assert check_docs.check_file(note, tmp_path) is None

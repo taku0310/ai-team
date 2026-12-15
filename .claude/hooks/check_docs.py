@@ -5,6 +5,7 @@
 - config/**/*.yaml   -> scripts/simple_yaml.load_simple_yaml
 - docs/status/status.yaml -> scripts/dashboard/collect.load_status (goals/risks ledger)
 - docs/**/*.ledger.csv     -> scripts/review-management/validate_ledger.py (ASSUMPTION/OPEN_ISSUE ledger)
+- docs/verification/*.md   -> scripts/verification/check_record.py --format-only (/verify record)
 Violations go back to Claude (exit 2) so it fixes them immediately. Any other file is ignored.
 """
 from __future__ import annotations
@@ -55,6 +56,14 @@ def check_file(path: Path, repo_root: Path) -> str | None:
         )
         if r.returncode != 0:
             return f"台帳 CSV {rel} が形式に違反しています。直してください:\n{(r.stderr or r.stdout).strip()}"
+    elif rel.parts[:2] == ("docs", "verification") and path.suffix == ".md":
+        r = subprocess.run(
+            [sys.executable, str(SCRIPTS_DIR / "verification" / "check_record.py"), str(path), "--format-only"],
+            capture_output=True,
+            text=True,
+        )
+        if r.returncode != 0:
+            return f"照合の記録 {rel} が形式に違反しています。直してください:\n{(r.stderr or r.stdout).strip()}"
     elif rel == Path("docs/status/status.yaml"):
         dashboard_dir = str(SCRIPTS_DIR / "dashboard")
         if dashboard_dir not in sys.path:
