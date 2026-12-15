@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """CI: every JSON under .claude/ and every YAML under config/ and .claude/ must load. Exit 1 on any failure.
+Skips .claude/worktrees/ (other git worktrees) and anything under node_modules.
 
 Also checks two cross-file values:
 - config/document-types/*.yaml skip_close_conditions: only conditions the Quality Gate allows to skip
@@ -16,6 +17,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality-gate"))
 from simple_yaml import load_simple_yaml  # noqa: E402
 from evaluate import SKIPPABLE_CONDITIONS  # noqa: E402
+
+
+def _skipped(root: Path, path: Path) -> bool:
+    """Git worktrees under .claude/worktrees/ and anything under node_modules are not this repo's config."""
+    parts = path.relative_to(root).parts
+    return "node_modules" in parts or parts[:2] == (".claude", "worktrees")
 
 
 def _cross_checks(root: Path, loaded: dict[Path, dict]) -> list[str]:
@@ -56,14 +63,15 @@ def main(argv: list[str]) -> int:
     errors: list[str] = []
     checked = 0
     loaded: dict[Path, dict] = {}
-    for path in sorted((root / ".claude").rglob("*.json")):
+    for path in sorted(p for p in (root / ".claude").rglob("*.json") if not _skipped(root, p)):
         checked += 1
         try:
             json.loads(path.read_text(encoding="utf-8"))
         except ValueError as e:
             errors.append(f"{path.relative_to(root)}: {e}")
     for base in (root / "config", root / ".claude"):
-        for path in sorted(p for ext in ("*.yaml", "*.yml") for p in base.rglob(ext)):
+        for path in sorted(p for ext in ("*.yaml", "*.yml") for p in base.rglob(ext)
+                           if not _skipped(root, p)):
             checked += 1
             try:
                 data = load_simple_yaml(path)

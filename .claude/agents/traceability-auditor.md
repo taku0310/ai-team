@@ -11,7 +11,9 @@ tools: Read, Bash, Glob, Grep
 # 前提: まず決定的処理に委譲する
 
 ID抽出・対応漏れの機械的チェックは、まず
-`scripts/traceability/check_coverage.py` を実行して結果を得ること。
+`scripts/traceability/check_coverage.py --project <project>` を実行して結果を得ること。
+文書種別を渡されたら `--document-type <文書種別>` も付ける。その種別の
+`skip_close_conditions` にある条件（例: 要求仕様書の未設計 REQ）は判定されない。
 このスクリプトは以下を**決定的に**判定する。
 
 - `traceability/<project>.csv` 上で、`req_id` はあるが全行で `des_id` が空の REQ
