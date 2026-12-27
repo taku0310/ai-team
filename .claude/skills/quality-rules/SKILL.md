@@ -22,6 +22,7 @@ description: コーディング・テスト仕様書・レビューの品質の�
 | `rule` | ルールの文。確かめられる形で書く |
 | `check` | 確かめ方。下の表 |
 | `basis` | 根拠にした考え方。下の「参照する考え方」 |
+| `fallback` | `check: machine` のルールで、そのプロジェクトの言語に確かめる lint がないときの確かめ方（`ai` か `human`）。lint の有無は [lint-map.md](lint-map.md) と `scripts/check.py` の `QUICK` で決まる |
 
 略号：`FUN` 機能の正しさ、`REL` 信頼性・可用性、`SEC` セキュリティ、`PRF` 性能、`MNT` 保守性、`OPS` 運用のしやすさ、`USE` 使いやすさ、`REV` レビュー、`TST` テスト仕様書の共通。
 
@@ -33,7 +34,7 @@ description: コーディング・テスト仕様書・レビューの品質の�
 | `ai` | レビュー係 | コードは `/quality-review`、テスト仕様書は `/review`（レンズ `test-spec.yaml`） |
 | `human` | 人 | PR のレビューとマージの判断 |
 
-`machine` のルールは、レビュー係は見ない。判定できるものを AI に見させると指摘が増え、見落としも残るため。
+`machine` のルールは、レビュー係は見ない。判定できるものを AI に見させると指摘が増え、見落としも残るため。ただし `fallback: ai` のルールは、その言語の lint が `QUICK` に登録されていなければレビュー係が見る。
 
 ## 指摘の重さ
 

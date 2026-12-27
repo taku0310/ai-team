@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -32,11 +33,21 @@ KINDS = {".py": "py",
 
 PY_IMPORT = re.compile(r"^\s*import\s+([\w.]+(?:\s+as\s+\w+)?(?:\s*,\s*[\w.]+(?:\s+as\s+\w+)?)*)")
 PY_FROM = re.compile(r"^\s*from\s+(\.*[\w.]*)\s+import\s+\(?\s*([^#]*)")
-JS_FROM = re.compile(r"^\s*(?:import|export)\b[^'\"]*?\bfrom\s+['\"]([^'\"]+)['\"]")
-JS_BARE = re.compile(r"^\s*import\s+['\"]([^'\"]+)['\"]")
+# TS・JS は文が複数行にまたがる（import {\n  x,\n} from '...'）ので、本文全体に当てる。
+JS_FROM = re.compile(r"^[ \t]*(?:import|export)\b[^'\";]*?\bfrom\s+['\"]([^'\"]+)['\"]", re.M)
+JS_BARE = re.compile(r"^[ \t]*import\s+['\"]([^'\"]+)['\"]", re.M)
 JS_CALL = re.compile(r"\b(?:import|require)\(\s*['\"]([^'\"]+)['\"]\s*\)")
 C_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
 JS_SUFFIXES = ["", ".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.js"]
+
+
+def clean_prefix(prefix: str) -> str | None:
+    """層のフォルダの書き方をそろえる（./src/app/ → src/app）。リポジトリの外を指すものは None。"""
+    text = str(prefix).strip()
+    p = posixpath.normpath(text)
+    if text.startswith("/") or p == ".." or p.startswith("../"):
+        return None
+    return p
 
 
 def layer_of(rel_path: str, paths: dict[str, list[str]]) -> str | None:
@@ -44,8 +55,10 @@ def layer_of(rel_path: str, paths: dict[str, list[str]]) -> str | None:
     best, best_len = None, -1
     for layer, prefixes in paths.items():
         for prefix in prefixes:
-            p = prefix.strip("/")
-            if (rel_path == p or rel_path.startswith(p + "/")) and len(p) > best_len:
+            p = clean_prefix(prefix)
+            if p is None:
+                continue
+            if p == "." or (rel_path == p or rel_path.startswith(p + "/")) and len(p) > best_len:
                 best, best_len = layer, len(p)
     return best
 
@@ -61,7 +74,8 @@ def find_imports(path: Path, text: str) -> list[tuple[int, str, str]]:
     found: list[tuple[int, str, str]] = []
     if kind is None:
         return found
-    for n, line in enumerate(text.splitlines(), 1):
+    # TS・JS は下で本文全体に当てる。ここでは Python と C を1行ずつ読む。
+    for n, line in enumerate(text.splitlines() if kind != "js" else [], 1):
         if kind == "py":
             if line.lstrip().startswith("#"):
                 continue
@@ -80,18 +94,19 @@ def find_imports(path: Path, text: str) -> list[tuple[int, str, str]]:
             if m:
                 for part in m.group(1).split(","):
                     found.append((n, kind, part.strip().split()[0]))
-        elif kind == "js":
-            if _is_comment(line):
-                continue
-            specs = [m.group(1) for m in (JS_FROM.match(line), JS_BARE.match(line)) if m]
-            specs += JS_CALL.findall(line)
-            for spec in dict.fromkeys(specs):
-                if spec.startswith("."):
-                    found.append((n, kind, spec))
         else:
             m = C_INCLUDE.match(line)
             if m:
                 found.append((n, kind, m.group(1)))
+    if kind == "js":
+        lines = text.splitlines()
+        hits: dict[tuple[int, str], None] = {}
+        for pattern in (JS_FROM, JS_BARE, JS_CALL):
+            for m in pattern.finditer(text):
+                n = text.count("\n", 0, m.start()) + 1
+                if m.group(1).startswith(".") and not _is_comment(lines[n - 1]):
+                    hits[(n, m.group(1))] = None
+        found = [(n, kind, spec) for n, spec in sorted(hits)]
     return found
 
 
@@ -150,10 +165,16 @@ def violations(root: Path, quality: dict) -> list[str]:
     import_roots = list(quality.get("import_roots") or [])
     rank = {name: i for i, name in enumerate(order)}
     out: list[str] = []
+    for layer, prefixes in paths.items():
+        for prefix in prefixes:
+            if clean_prefix(prefix) is None:
+                out.append(f"設定: quality.layers.paths.{layer} の {prefix} は、リポジトリの中の相対パスで書く")
+    if out:
+        return out
     seen: set[Path] = set()
     for layer in order:
         for prefix in paths.get(layer, []):
-            folder = root / prefix
+            folder = root / clean_prefix(prefix)
             if not folder.is_dir():
                 continue
             for f in sorted(folder.rglob("*")):

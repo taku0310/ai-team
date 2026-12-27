@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import sys
 from pathlib import Path
 
@@ -28,6 +29,11 @@ def _skipped(root: Path, path: Path) -> bool:
 
 def _str_list(value: object) -> bool:
     return isinstance(value, list) and all(isinstance(v, str) and v for v in value)
+
+
+def _inside_repo(path: str) -> bool:
+    norm = posixpath.normpath(path.strip())
+    return not (path.strip().startswith("/") or norm == ".." or norm.startswith("../"))
 
 
 def _quality_errors(rel: str, quality: object) -> list[str]:
@@ -57,6 +63,8 @@ def _quality_errors(rel: str, quality: object) -> list[str]:
             errors.append(f"{rel}: quality.layers.paths の {name} が order にない")
         if not _str_list(folders):
             errors.append(f"{rel}: quality.layers.paths.{name} はフォルダのリストで書く")
+        elif not all(_inside_repo(f) for f in folders):
+            errors.append(f"{rel}: quality.layers.paths.{name} は、リポジトリの中の相対パスで書く")
     return errors
 
 

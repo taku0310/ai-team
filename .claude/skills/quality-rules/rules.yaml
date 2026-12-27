@@ -25,7 +25,7 @@ rules:
     basis: ISO/IEC 25010（機能適合性）
   - id: QR-REL-01
     area: code
-    rule: 外部への呼び出し（通信、ファイル、DB）には必ずタイムアウトを付ける。lint で拾える言語では lint で確かめる。
+    rule: 外部への呼び出し（通信、ファイル、DB）には必ずタイムアウトを付ける。
     check: ai
     basis: ISO/IEC 25010（信頼性）
   - id: QR-REL-02
@@ -37,6 +37,7 @@ rules:
     area: code
     rule: 例外を捕まえて何もしない書き方（空の catch、except: pass）は書かない。
     check: machine
+    fallback: ai
     basis: ISO/IEC 25010（信頼性）
   - id: QR-REL-04
     area: code
@@ -75,8 +76,9 @@ rules:
     basis: OWASP Top 10
   - id: QR-SEC-03
     area: code
-    rule: SQL は値を文字列で埋め込まず、プレースホルダを使う。lint で拾えない言語ではレビュー係が見る。
+    rule: SQL は値を文字列で埋め込まず、プレースホルダを使う。
     check: machine
+    fallback: ai
     basis: OWASP Top 10（インジェクション）
   - id: QR-SEC-04
     area: code
@@ -210,8 +212,9 @@ rules:
     basis: ISO/IEC 25010（使用性）
   - id: QR-USE-02
     area: code
-    rule: 画面を持つソフトは a11y（読み上げ、キーボード操作、色のコントラスト）を確かめる。lint で拾えない分は人が確かめる。
+    rule: 画面を持つソフトは a11y（読み上げ、キーボード操作、色のコントラスト）を確かめる。
     check: machine
+    fallback: human
     basis: ISO/IEC 25010（使用性・アクセシビリティ）
   - id: QR-USE-03
     area: test_spec

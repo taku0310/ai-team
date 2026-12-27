@@ -4,8 +4,8 @@
 
 | ルール | ESLint（TS/JS） | ruff（Python） | SwiftLint（Swift） | clang-tidy（C/C++） |
 |---|---|---|---|---|
-| QR-REL-03 空の catch を書かない | `no-empty` | `S110`、`BLE001` | （該当なし。レビュー係が見る） | `bugprone-empty-catch` |
-| QR-SEC-03 SQL はプレースホルダ | （道具による。レビュー係が見る） | `S608` | （該当なし） | （該当なし） |
+| QR-REL-03 空の catch を書かない | `no-empty` | `S110`、`BLE001` | （該当なし。`fallback: ai` でレビュー係が見る） | `bugprone-empty-catch` |
+| QR-SEC-03 SQL はプレースホルダ | （道具による。なければ `fallback: ai` でレビュー係が見る） | `S608` | （該当なし） | （該当なし） |
 | QR-MNT-01 関数の長さと複雑さ | `max-lines-per-function`、`complexity` | `PLR0915`、`C901` | `function_body_length`、`cyclomatic_complexity` | `readability-function-size`、`readability-function-cognitive-complexity` |
 | QR-MNT-10 意味のわからない数字 | `no-magic-numbers` | `PLR2004` | （該当なし） | `readability-magic-numbers` |
 | QR-USE-02 a11y | `eslint-plugin-jsx-a11y`、axe などの検査 | （該当なし） | （Xcode の Accessibility Inspector。人が確かめる） | （該当なし） |

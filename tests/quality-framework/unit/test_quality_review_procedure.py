@@ -28,3 +28,10 @@ def test_command_uses_agent():
     assert fm.get("description") and fm.get("argument-hint")
     for word in ["quality-review-agent", "origin/main", "rules.yaml"]:
         assert word in text, word
+
+
+def test_review_includes_machine_rules_without_lint():
+    for path in (AGENT, COMMAND):
+        text = path.read_text(encoding="utf-8")
+        assert "fallback: ai" in text, path.name
+        assert "lint-map.md" in text, path.name

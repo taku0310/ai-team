@@ -19,7 +19,9 @@ argument-hint: [<比べる先>] [<project>]
 ## 手順
 
 1. `git fetch` してから、`git diff <比べる先>...HEAD` と `git diff --stat <比べる先>...HEAD` を取る。差分が空なら「差分なし」と伝えて終える。
-2. `.claude/skills/quality-rules/rules.yaml` から、`check: ai` で `area` が `code` か `review` のルールを選ぶ。
+2. `.claude/skills/quality-rules/rules.yaml` から、`area` が `code` か `review` のルールのうち、次のものを選ぶ。
+   - `check: ai` のもの
+   - `check: machine` で `fallback: ai` のもののうち、差分の言語でそのルールを確かめる lint（`.claude/skills/quality-rules/lint-map.md`）が `scripts/check.py` の `QUICK` に登録されていないもの
 3. `<project>` があれば、その yaml の `quality:` を読む。
 4. 係に、差分、変わったファイルの一覧、選んだルール、`quality:` を渡す。
 5. 係の出力をそのまま見せる。重さごとの数を最初に書く。
@@ -31,4 +33,4 @@ argument-hint: [<比べる先>] [<project>]
 
 ## 見ないもの
 
-`check: machine` のルールは `scripts/check.py`（lint と検査）が確かめる。このコマンドでは見ない。
+`check: machine` のルールは `scripts/check.py`（lint と検査）が確かめる。このコマンドでは見ない（手順2の `fallback: ai` のものを除く）。

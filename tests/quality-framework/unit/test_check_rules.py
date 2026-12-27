@@ -59,3 +59,17 @@ def test_shipped_rules_are_valid():
     prefixes = {r["id"].split("-")[1] for r in rules}
     for p in ["FUN", "REL", "SEC", "PRF", "MNT", "OPS", "USE", "REV", "TST"]:
         assert p in prefixes, p
+
+
+def test_fallback_only_for_machine_rules():
+    assert check_rules.rule_errors([_rule(check="machine", fallback="ai")]) == []
+    assert len(check_rules.rule_errors([_rule(check="ai", fallback="ai")])) == 1
+    assert len(check_rules.rule_errors([_rule(check="machine", fallback="lint")])) == 1
+
+
+def test_shipped_lint_gap_rules_fall_back_to_ai():
+    rules = {r["id"]: r for r in check_rules.load_rules(
+        REPO_ROOT / ".claude" / "skills" / "quality-rules" / "rules.yaml")}
+    for rid in ["QR-REL-03", "QR-SEC-03"]:
+        assert rules[rid]["check"] == "machine"
+        assert rules[rid]["fallback"] == "ai", rid

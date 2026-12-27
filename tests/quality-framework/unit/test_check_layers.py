@@ -77,3 +77,27 @@ def test_main_reports_violation(tmp_path):
     _write(tmp_path, "src/app/a.h")
     _write(tmp_path, "src/driver/d.c", '#include "../app/a.h"\n')
     assert check_layers.main(["--root", str(tmp_path)]) == 1
+
+
+def test_js_multiline_import_and_call(tmp_path):
+    _write(tmp_path, "src/app/a.ts")
+    _write(tmp_path, "src/driver/d.ts",
+           "import {\n  x,\n  y,\n} from '../app/a'\nconst m = import(\n  '../app/a'\n)\n")
+    v = check_layers.violations(tmp_path, QUALITY)
+    assert [line.split(":")[1] for line in v] == ["1", "5"]
+
+
+def test_dot_slash_and_trailing_slash_paths(tmp_path):
+    q = {"layers": {"order": ["application", "driver"],
+                    "paths": {"application": ["./src/app"], "driver": ["src/driver/"]}}}
+    _write(tmp_path, "src/app/a.h")
+    _write(tmp_path, "src/driver/d.c", '#include "../app/a.h"\n')
+    assert len(check_layers.violations(tmp_path, q)) == 1
+
+
+def test_absolute_or_parent_paths_are_rejected(tmp_path):
+    q = {"layers": {"order": ["application", "driver"],
+                    "paths": {"application": ["/src/app"], "driver": ["../driver"]}}}
+    v = check_layers.violations(tmp_path, q)
+    assert len(v) == 2
+    assert all("リポジトリの中の相対パス" in line for line in v)

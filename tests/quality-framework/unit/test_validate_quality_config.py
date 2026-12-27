@@ -30,3 +30,12 @@ def test_quality_config_errors():
     assert len(validate_configs._quality_errors(
         "p.yaml", _q(paths={"application": "src/app", "driver": ["src/driver"]}))) == 1
     assert len(validate_configs._quality_errors("p.yaml", _q(import_roots="src"))) == 1
+
+
+def test_quality_paths_must_be_inside_repo():
+    for bad in ["/src/app", "../app", "src/../../x"]:
+        errors = validate_configs._quality_errors(
+            "p.yaml", _q(paths={"application": [bad], "driver": ["src/driver"]}))
+        assert len(errors) == 1, bad
+    assert validate_configs._quality_errors(
+        "p.yaml", _q(paths={"application": ["./src/app/"], "driver": ["src/driver"]})) == []

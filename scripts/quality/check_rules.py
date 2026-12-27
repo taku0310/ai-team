@@ -5,6 +5,7 @@
 
 どのルールにも id・area・rule・check・basis があり、id が形式どおりで重複せず、
 area と check が決まった値で、rule に判定できない言葉が入っていないことを確かめる。
+fallback（lint で拾えない言語での確かめ方）は check: machine のルールにだけ書け、ai か human。
 違反があれば 1 つずつ「NG  <理由>」と出して終了コード 1。
 """
 from __future__ import annotations
@@ -23,6 +24,7 @@ DEFAULT_RULES = REPO_ROOT / ".claude" / "skills" / "quality-rules" / "rules.yaml
 FIELDS = ["id", "area", "rule", "check", "basis"]
 AREAS = {"code", "test_spec", "review"}
 CHECKS = {"machine", "ai", "human"}
+FALLBACKS = {"ai", "human"}
 PREFIXES = ["FUN", "REL", "SEC", "PRF", "MNT", "OPS", "USE", "REV", "TST"]
 ID_PATTERN = re.compile(r"^QR-(" + "|".join(PREFIXES) + r")-\d{2}$")
 VAGUE_WORDS = ["適切に", "十分に", "なるべく", "できるだけ", "必要に応じて"]
@@ -58,6 +60,11 @@ def rule_errors(rules: list[dict]) -> list[str]:
             errors.append(f"{name}: area は {sorted(AREAS)} のどれか（{r['area']}）")
         if r.get("check") and r["check"] not in CHECKS:
             errors.append(f"{name}: check は {sorted(CHECKS)} のどれか（{r['check']}）")
+        if "fallback" in r:
+            if r.get("check") != "machine":
+                errors.append(f"{name}: fallback は check: machine のルールにだけ書く")
+            elif r["fallback"] not in FALLBACKS:
+                errors.append(f"{name}: fallback は {sorted(FALLBACKS)} のどれか（{r['fallback']}）")
         text = str(r.get("rule") or "")
         vague = [w for w in VAGUE_WORDS if w in text]
         if vague:
