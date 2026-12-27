@@ -11,14 +11,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import posixpath
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality-gate"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality"))
 from simple_yaml import load_simple_yaml  # noqa: E402
 from evaluate import SKIPPABLE_CONDITIONS  # noqa: E402
+from check_layers import quality_errors  # noqa: E402
 
 
 def _skipped(root: Path, path: Path) -> bool:
@@ -27,45 +28,9 @@ def _skipped(root: Path, path: Path) -> bool:
     return "node_modules" in parts or parts[:2] == (".claude", "worktrees")
 
 
-def _str_list(value: object) -> bool:
-    return isinstance(value, list) and all(isinstance(v, str) and v for v in value)
-
-
-def _inside_repo(path: str) -> bool:
-    norm = posixpath.normpath(path.strip())
-    return not (path.strip().startswith("/") or norm == ".." or norm.startswith("../"))
-
-
 def _quality_errors(rel: str, quality: object) -> list[str]:
-    """quality: の形（targets・import_roots は文字列のリスト、layers は order と paths）。"""
-    if not isinstance(quality, dict):
-        return [f"{rel}: quality は「キー: 値」の組で書く"]
-    errors: list[str] = []
-    for key in ("targets", "import_roots"):
-        if key in quality and not _str_list(quality[key]):
-            errors.append(f"{rel}: quality.{key} は文字列のリストで書く")
-    if "thresholds" in quality and not isinstance(quality["thresholds"], dict):
-        errors.append(f"{rel}: quality.thresholds は「名前: 値」の組で書く")
-    if "layers" not in quality:
-        return errors
-    layers = quality["layers"]
-    if not isinstance(layers, dict):
-        return errors + [f"{rel}: quality.layers は order と paths で書く"]
-    order = layers.get("order")
-    if not _str_list(order):
-        errors.append(f"{rel}: quality.layers.order は層の名前のリストで書く（上の層から順に）")
-        order = []
-    paths = layers.get("paths")
-    if not isinstance(paths, dict):
-        return errors + [f"{rel}: quality.layers.paths は「層の名前: フォルダのリスト」で書く"]
-    for name, folders in paths.items():
-        if order and name not in order:
-            errors.append(f"{rel}: quality.layers.paths の {name} が order にない")
-        if not _str_list(folders):
-            errors.append(f"{rel}: quality.layers.paths.{name} はフォルダのリストで書く")
-        elif not all(_inside_repo(f) for f in folders):
-            errors.append(f"{rel}: quality.layers.paths.{name} は、リポジトリの中の相対パスで書く")
-    return errors
+    """quality: の形。検査そのものは scripts/quality/check_layers.py の quality_errors（同じ決まりを2か所に書かない）。"""
+    return [f"{rel}: {e}" for e in quality_errors(quality)]
 
 
 def _cross_checks(root: Path, loaded: dict[Path, dict]) -> list[str]:

@@ -101,3 +101,44 @@ def test_absolute_or_parent_paths_are_rejected(tmp_path):
     v = check_layers.violations(tmp_path, q)
     assert len(v) == 2
     assert all("リポジトリの中の相対パス" in line for line in v)
+
+
+def test_dot_path_is_rejected_and_does_not_override(tmp_path):
+    paths = {"application": ["src/app"], "driver": ["."]}
+    assert check_layers.layer_of("src/app/x.py", paths) == "application"
+    q = {"layers": {"order": ["application", "driver"], "paths": paths}}
+    v = check_layers.violations(tmp_path, q)
+    assert len(v) == 1 and "リポジトリの中の相対パス" in v[0]
+
+
+def test_broken_shape_reports_reason_not_traceback(tmp_path):
+    _write(tmp_path, "src/ui/u.ts")
+    _write(tmp_path, "src/app/x.ts", "import u from '../ui/u'\n")
+    q = {"layers": {"order": ["application", "driver"],
+                    "paths": {"application": ["src/app"], "ui": ["src/ui"]}}}
+    v = check_layers.violations(tmp_path, q)
+    assert len(v) == 1 and "ui が order にない" in v[0]
+    assert check_layers.violations(tmp_path, {"layers": "yes"})[0].startswith("設定:")
+    v = check_layers.violations(tmp_path, {"layers": {"order": ["application"], "paths": {"application": "src/app"}}})
+    assert len(v) == 1 and "フォルダのリスト" in v[0]
+
+
+def test_imports_in_block_and_trailing_comments_and_docstrings_are_ignored(tmp_path):
+    _write(tmp_path, "src/app/a.ts")
+    _write(tmp_path, "src/app/a.h")
+    _write(tmp_path, "src/app/__init__.py")
+    _write(tmp_path, "src/app/m.py")
+    _write(tmp_path, "src/driver/d.ts",
+           "/*\nimport x from '../app/a'\n*/\nfoo(); // require('../app/a')\nconst s = '//';\n"
+           "import y from '../app/a'\n")
+    _write(tmp_path, "src/driver/d.c", "/* old:\n#include \"../app/a.h\"\n*/\nint x; // #include \"../app/a.h\"\n")
+    _write(tmp_path, "src/driver/d.py", '"""使い方:\nfrom app import m\n"""\nx = 1\n')
+    v = check_layers.violations(tmp_path, QUALITY)
+    assert v == ["src/driver/d.ts:6: driver が application を使っている（../app/a）"]
+
+
+def test_dependency_and_build_folders_are_skipped(tmp_path):
+    _write(tmp_path, "src/app/a.ts")
+    for skip in ["node_modules/p", ".venv/lib", "dist", "build", "__pycache__", ".git"]:
+        _write(tmp_path, f"src/driver/{skip}/x.ts", "import a from '" + "../" * (skip.count("/") + 2) + "app/a'\n")
+    assert check_layers.violations(tmp_path, QUALITY) == []

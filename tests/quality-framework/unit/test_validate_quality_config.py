@@ -39,3 +39,8 @@ def test_quality_paths_must_be_inside_repo():
         assert len(errors) == 1, bad
     assert validate_configs._quality_errors(
         "p.yaml", _q(paths={"application": ["./src/app/"], "driver": ["src/driver"]})) == []
+
+
+def test_dot_path_is_rejected():
+    assert len(validate_configs._quality_errors(
+        "p.yaml", _q(paths={"application": ["."], "driver": ["src/driver"]}))) == 1

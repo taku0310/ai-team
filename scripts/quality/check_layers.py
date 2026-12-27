@@ -7,11 +7,14 @@ config/projects/*.yaml のうち quality.layers があるものをすべて見�
 何もせず終了コード 0。層は quality.layers.order に上から順に書き、各層のフォルダは
 quality.layers.paths に書く。ある層のファイルは、自分の層と、それより下の層だけを使える。
 
-読む import（行の先頭から始まる文だけ。コメントの中は読まない）:
+読む import:
   Python   import a.b / from a.b import c / from . import x
   TS・JS   import ... from '...' / export ... from '...' / import('...') / require('...')（. で始まるものだけ）
   C・C++   #include "..."（<...> は見ない）
 リポジトリ内に見つからない import（外部のパッケージなど）と、どの層にも入らないファイルは見ない。
+コメント（Python は docstring も）の中の import は読まない。文字列の中の import('...') と、C の #if 0 の中は読んでしまう。
+層のフォルダの下でも、node_modules・.git・.venv・venv・__pycache__・dist・build は読まない。
+quality: の形が崩れていれば、import を読む前に「設定: ...」として理由を出す。
 """
 from __future__ import annotations
 
@@ -38,6 +41,8 @@ JS_FROM = re.compile(r"^[ \t]*(?:import|export)\b[^'\";]*?\bfrom\s+['\"]([^'\"]+
 JS_BARE = re.compile(r"^[ \t]*import\s+['\"]([^'\"]+)['\"]", re.M)
 JS_CALL = re.compile(r"\b(?:import|require)\(\s*['\"]([^'\"]+)['\"]\s*\)")
 C_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
+# 層のフォルダの下でも読まないフォルダ（依存パッケージ、仮想環境、ビルドの出力、git）。
+SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "__pycache__", "dist", "build"}
 JS_SUFFIXES = ["", ".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.js"]
 
 
@@ -45,7 +50,7 @@ def clean_prefix(prefix: str) -> str | None:
     """層のフォルダの書き方をそろえる（./src/app/ → src/app）。リポジトリの外を指すものは None。"""
     text = str(prefix).strip()
     p = posixpath.normpath(text)
-    if text.startswith("/") or p == ".." or p.startswith("../"):
+    if text.startswith("/") or p in (".", "..") or p.startswith("../"):
         return None
     return p
 
@@ -58,9 +63,79 @@ def layer_of(rel_path: str, paths: dict[str, list[str]]) -> str | None:
             p = clean_prefix(prefix)
             if p is None:
                 continue
-            if p == "." or (rel_path == p or rel_path.startswith(p + "/")) and len(p) > best_len:
+            if (rel_path == p or rel_path.startswith(p + "/")) and len(p) > best_len:
                 best, best_len = layer, len(p)
     return best
+
+
+def _str_list(value: object) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) and v for v in value)
+
+
+def quality_errors(quality: object) -> list[str]:
+    """quality: の形の誤り（targets・import_roots は文字列のリスト、layers は order と paths）。
+    scripts/ci/validate_configs.py もこれを使う。"""
+    if not isinstance(quality, dict):
+        return ["quality は「キー: 値」の組で書く"]
+    errors: list[str] = []
+    for key in ("targets", "import_roots"):
+        if key in quality and not _str_list(quality[key]):
+            errors.append(f"quality.{key} は文字列のリストで書く")
+    if "thresholds" in quality and not isinstance(quality["thresholds"], dict):
+        errors.append("quality.thresholds は「名前: 値」の組で書く")
+    if "layers" not in quality:
+        return errors
+    layers = quality["layers"]
+    if not isinstance(layers, dict):
+        return errors + ["quality.layers は order と paths で書く"]
+    order = layers.get("order")
+    if not _str_list(order):
+        errors.append("quality.layers.order は層の名前のリストで書く（上の層から順に）")
+        order = []
+    paths = layers.get("paths")
+    if not isinstance(paths, dict):
+        return errors + ["quality.layers.paths は「層の名前: フォルダのリスト」で書く"]
+    for name, folders in paths.items():
+        if order and name not in order:
+            errors.append(f"quality.layers.paths の {name} が order にない")
+        if not _str_list(folders):
+            errors.append(f"quality.layers.paths.{name} はフォルダのリストで書く")
+        elif not all(clean_prefix(f) is not None for f in folders):
+            errors.append(f"quality.layers.paths.{name} の {', '.join(folders)} は、リポジトリの中の相対パスで書く（. は使えない）")
+    return errors
+
+
+def blank_comments(text: str, kind: str) -> str:
+    """コメント（Python は docstring も）を空白にする。改行と文字列はそのまま残すので、行番号は変わらない。"""
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if kind == "py" and text.startswith(('"""', "'''"), i):
+            end = text.find(text[i:i + 3], i + 3)
+            end = n if end < 0 else end + 3
+            out.append("".join(ch if ch == "\n" else " " for ch in text[i:end]))
+            i = end
+        elif (kind == "py" and c == "#") or (kind != "py" and text.startswith("//", i)):
+            end = text.find("\n", i)
+            end = n if end < 0 else end
+            out.append(" " * (end - i))
+            i = end
+        elif kind != "py" and text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            out.append("".join(ch if ch == "\n" else " " for ch in text[i:end]))
+            i = end
+        elif c in "'\"" or (kind == "js" and c == "`"):
+            j = i + 1
+            while j < n and text[j] != c and not (c != "`" and text[j] == "\n"):
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1])
+            i = j + 1
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def _is_comment(line: str) -> bool:
@@ -74,6 +149,7 @@ def find_imports(path: Path, text: str) -> list[tuple[int, str, str]]:
     found: list[tuple[int, str, str]] = []
     if kind is None:
         return found
+    text = blank_comments(text, kind)
     # TS・JS は下で本文全体に当てる。ここでは Python と C を1行ずつ読む。
     for n, line in enumerate(text.splitlines() if kind != "js" else [], 1):
         if kind == "py":
@@ -159,18 +235,15 @@ def resolve(src: Path, kind: str, spec: str, root: Path, import_roots: list[str]
 
 def violations(root: Path, quality: dict) -> list[str]:
     root = _norm(root.absolute())
+    shape = quality_errors(quality)
+    if shape:
+        return [f"設定: {e}" for e in shape]
     layers = quality.get("layers") or {}
     order: list[str] = list(layers.get("order") or [])
     paths: dict[str, list[str]] = dict(layers.get("paths") or {})
     import_roots = list(quality.get("import_roots") or [])
     rank = {name: i for i, name in enumerate(order)}
     out: list[str] = []
-    for layer, prefixes in paths.items():
-        for prefix in prefixes:
-            if clean_prefix(prefix) is None:
-                out.append(f"設定: quality.layers.paths.{layer} の {prefix} は、リポジトリの中の相対パスで書く")
-    if out:
-        return out
     seen: set[Path] = set()
     for layer in order:
         for prefix in paths.get(layer, []):
@@ -179,6 +252,8 @@ def violations(root: Path, quality: dict) -> list[str]:
                 continue
             for f in sorted(folder.rglob("*")):
                 if f in seen or not f.is_file() or f.suffix not in KINDS:
+                    continue
+                if SKIP_DIRS.intersection(f.relative_to(folder).parts[:-1]):
                     continue
                 seen.add(f)
                 rel = f.relative_to(root).as_posix()
