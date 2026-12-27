@@ -246,26 +246,26 @@
 - Modify: `README.md`（「中身」の表と「複製後にやること」）
 - Test: `tests/quality-framework/unit/test_quality_docs.py`
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
   - `test_claude_md_mentions_quality_flow`：CLAUDE.md に「品質の目標」「quality-rules」「/quality-review」がある。
   - `test_readme_mentions_quality`：README に `quality-rules`、`check_layers.py`、`lint-map.md`、`quality.layers` がある。
 
-- [ ] **Step 2: テストが落ちることを確かめる**
+- [x] **Step 2: テストが落ちることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/quality-framework/unit | grep -E "quality_docs|passed"`
   Expected: FAIL。
 
-- [ ] **Step 3: 2つのファイルを直す**
+- [x] **Step 3: 2つのファイルを直す**
 
   CLAUDE.md の「進め方」に設計書の「7」の4行。README の表に「品質のルール」の行、「複製後にやること」に lint の登録と `quality.layers` の2項目。
 
-- [ ] **Step 4: 全体を確かめる**
+- [x] **Step 4: 全体を確かめる**
 
   Run: `python3 scripts/check.py && python3 scripts/ci/check_no_project_names.py && python3 scripts/ci/validate_configs.py`
   Expected: どれも終了コード 0。
 
-- [ ] **Step 5: コミットして、draft PR を作る（PR #N）**
+- [x] **Step 5: コミットして、draft PR を作る（PR #10）**
 
   ```bash
   git add CLAUDE.md README.md tests/quality-framework/unit/test_quality_docs.py
@@ -273,4 +273,4 @@
   git push -u origin feature/quality-rules
   ```
 
-  `gh pr create --draft --base main` で PR を作り、この Step の見出しの `#N` を実際の番号に直してチェックを付ける。
+  `gh pr create --draft --base main` で PR を作り、この Step の見出しの PR 番号を実際の番号に直してチェックを付ける。
