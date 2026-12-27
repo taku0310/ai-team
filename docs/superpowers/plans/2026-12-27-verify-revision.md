@@ -54,11 +54,11 @@
 
 **Files:** Modify `.claude/skills/verification/SKILL.md`、`.claude/commands/verify.md`、`.claude/agents/verify-agent.md`、`CLAUDE.md`、`README.md`、`.gitignore`、Test `tests/quality-framework/unit/test_verify_procedure.py`
 
-- [ ] **Step 1:** テストを足す（verify-agent に `source-doubt` と引用の決まり、verify.md に `find_assertions.py` と差分の照合、SKILL.md に「照合し直さない」がない、`.gitignore` に `.cache/`）
-- [ ] **Step 2:** テストが落ちることを確かめる
-- [ ] **Step 3:** 手順の文面を直し、CLAUDE.md・README・`.gitignore` に足す
-- [ ] **Step 4:** `python3 scripts/check.py --quick` が通ることを確かめる
+- [x] **Step 1:** テストを足す（verify-agent に `source-doubt` と引用の決まり、verify.md に `find_assertions.py` と差分の照合、SKILL.md に「照合し直さない」がない、`.gitignore` に `.cache/`）
+- [x] **Step 2:** テストが落ちることを確かめる
+- [x] **Step 3:** 手順の文面を直し、CLAUDE.md・README・`.gitignore` に足す
+- [x] **Step 4:** `python3 scripts/check.py --quick` が通ることを確かめる
 
 ### Task 4: PR
 
-- [ ] **Step 1:** push して main 向けの draft PR を作る
+- [ ] **Step 1:** push して main 向けの draft PR を作る（PR 番号はこの行に書き足す）

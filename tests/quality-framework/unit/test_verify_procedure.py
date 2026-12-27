@@ -24,3 +24,22 @@ def test_verify_command_uses_agent_and_record_check():
 
 def test_skill_has_frontmatter_name():
     assert _frontmatter(CLAUDE / "skills" / "verification" / "SKILL.md")["name"].strip() == "verification"
+
+
+def test_verify_agent_reports_source_doubt_and_quotes():
+    text = (CLAUDE / "agents" / "verify-agent.md").read_text(encoding="utf-8")
+    assert "source-doubt" in text
+    assert "引用" in text
+
+
+def test_last_fixes_are_verified_again():
+    skill = (CLAUDE / "skills" / "verification" / "SKILL.md").read_text(encoding="utf-8")
+    assert "照合し直さない" not in skill
+    assert "差分" in skill
+    command = (CLAUDE / "commands" / "verify.md").read_text(encoding="utf-8")
+    assert "差分" in command and "find_assertions.py" in command
+
+
+def test_source_copies_are_kept_out_of_git():
+    lines = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert ".cache/" in lines
