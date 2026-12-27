@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """List plan Steps that are still unchecked although the PR they name is already merged.
 
-A Step that ends in a PR names it in its text (e.g. "PR #12" or "（#13・#14）").
+A Step that ends in a PR names it on its checkbox line or in its body (the lines below it, up to
+the next checkbox or heading), e.g. "PR #12" or "（#13・#14）".
 Checking a Step off is easy to forget after the merge; this finds the ones that were forgotten.
 
     python3 scripts/status/check_plan_prs.py [<plan>...]   # default: docs/superpowers/plans/*.md
-    # 1: some unchecked Step names a merged PR, 0: none (or gh is unavailable, which it says)
+    # 1: some unchecked Step names a merged PR, 0: none
+    # A PR gh cannot look up is skipped with a note; the other PRs are still checked.
 
 It calls `gh pr view`, so it needs the network. It is not part of scripts/check.py.
 """
@@ -20,16 +22,25 @@ from typing import Callable, Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UNCHECKED = re.compile(r"^\s*- \[ \]")
+STEP_OR_HEADING = re.compile(r"^\s*(- \[[ xX]\]|#{1,6}\s)")
 PR_NUMBER = re.compile(r"#(\d+)(?!\d)")
 
 
 def unchecked_pr_steps(text: str) -> list[tuple[int, str, list[int]]]:
+    """(行番号, チェック欄の行, PR の番号) の一覧。番号はチェック欄の行と、その Step の本文から拾う。"""
+    lines = text.splitlines()
     steps = []
-    for n, line in enumerate(text.splitlines(), start=1):
-        if UNCHECKED.match(line):
-            numbers = [int(m) for m in PR_NUMBER.findall(line)]
-            if numbers:
-                steps.append((n, line.strip(), numbers))
+    for i, line in enumerate(lines):
+        if not UNCHECKED.match(line):
+            continue
+        body = [line]
+        for following in lines[i + 1:]:
+            if STEP_OR_HEADING.match(following):
+                break
+            body.append(following)
+        numbers = list(dict.fromkeys(int(m) for b in body for m in PR_NUMBER.findall(b)))
+        if numbers:
+            steps.append((i + 1, line.strip(), numbers))
     return steps
 
 
@@ -58,8 +69,7 @@ def main(argv: list[str], pr_state: Callable[[int], Optional[str]] = gh_pr_state
             for number in numbers:
                 state = pr_state(number)
                 if state is None:
-                    print(f"gh で PR #{number} の状態を調べられないので、検査を飛ばしました（gh が入っていてログイン済みか確かめてください）")
-                    return 0
+                    print(f"{plan}:{n}: gh で PR #{number} の状態を調べられないので、この PR は飛ばしました（gh が入っていてログイン済みか確かめてください）")
                 if state == "NOT_FOUND":
                     print(f"{plan}:{n}: #{number} という PR はありません（PR の番号でなければ無視してかまいません）")
                 elif state == "MERGED":

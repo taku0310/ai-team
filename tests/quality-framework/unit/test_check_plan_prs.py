@@ -58,3 +58,39 @@ def test_number_that_is_not_a_pr_is_noted_and_does_not_stop_the_check(tmp_path):
     assert code == 1
     assert "#123 という PR はありません" in out
     assert "PR #14 はマージ済み" in out
+
+
+BODY_PLAN = """# 計画
+
+### Task 1
+
+- [ ] **Step 1: PR を作る**
+
+  `gh pr create` で PR を作る（PR #20）。
+
+- [ ] **Step 2: 片付ける**
+
+  何もしない。
+
+### Task 2
+
+本文の #30 はどの Step にも入らない。
+"""
+
+
+def test_pr_number_in_step_body_is_found():
+    assert check_plan_prs.unchecked_pr_steps(BODY_PLAN) == [
+        (5, "- [ ] **Step 1: PR を作る**", [20]),
+    ]
+
+
+def test_one_gh_failure_does_not_hide_other_findings(tmp_path):
+    f = tmp_path / "plan.md"
+    f.write_text(PLAN, encoding="utf-8")
+    out = io.StringIO()
+    with redirect_stdout(out):
+        code = check_plan_prs.main([str(f)], pr_state=lambda n: None if n == 13 else ("MERGED" if n == 123 else "OPEN"))
+    text = out.getvalue()
+    assert code == 1
+    assert "PR #123 はマージ済み" in text
+    assert "#13" in text and "飛ばし" in text

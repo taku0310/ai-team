@@ -113,3 +113,13 @@ def test_other_docs_markdown_is_ignored(tmp_path):
     note = tmp_path / "docs" / "notes.md"
     note.write_text("表はない\n", encoding="utf-8")
     assert check_docs.check_file(note, tmp_path) is None
+
+
+def test_non_record_markdown_under_verification_is_ignored(tmp_path):
+    (tmp_path / "docs" / "verification" / "notes").mkdir(parents=True)
+    readme = tmp_path / "docs" / "verification" / "README.md"
+    readme.write_text("# 照合の記録の置き場所\n\n表はない\n", encoding="utf-8")
+    assert check_docs.check_file(readme, tmp_path) is None
+    nested = tmp_path / "docs" / "verification" / "notes" / "2026-12-15-x.md"
+    nested.write_text("表はない\n", encoding="utf-8")
+    assert check_docs.check_file(nested, tmp_path) is None

@@ -43,3 +43,9 @@ def test_last_fixes_are_verified_again():
 def test_source_copies_are_kept_out_of_git():
     lines = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert ".cache/" in lines
+
+
+def test_record_is_found_again_on_another_day():
+    command = (CLAUDE / "commands" / "verify.md").read_text(encoding="utf-8")
+    assert "docs/verification/*-<name>.md" in command
+    assert "check_record.py docs/verification/<今日の日付>-<name>.md" not in command
