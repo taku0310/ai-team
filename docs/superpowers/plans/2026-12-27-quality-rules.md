@@ -60,7 +60,7 @@
       basis: ISO/IEC 25010（信頼性）
   ```
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
   - `test_valid_rule_has_no_errors`：上の例の1件 → `[]`。
   - `test_missing_field`：`basis` がない → 1件、文に `basis` を含む。
@@ -70,30 +70,30 @@
   - `test_main_reports_unreadable_rules`：`[a, b]` を含むファイル → 終了コード 1、例外を出さない。
   - `test_shipped_rules_are_valid`：同梱の `rules.yaml` → `rule_errors` が `[]`、件数は 40 以上、7つの略号と `REV` `TST` がどれも1件以上ある。
 
-- [ ] **Step 2: テストが落ちることを確かめる**
+- [x] **Step 2: テストが落ちることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/quality-framework/unit | grep -E "check_rules|passed"`
   Expected: `test_check_rules.py` の読み込みで FAIL（`check_rules` がない）。
 
-- [ ] **Step 3: `scripts/quality/check_rules.py` を書く**
+- [x] **Step 3: `scripts/quality/check_rules.py` を書く**
 
   `load_simple_yaml` で読む。読めないときは `NG  <ファイル>: <例外>` を出して 1。
 
-- [ ] **Step 4: `rules.yaml` を書く**
+- [x] **Step 4: `rules.yaml` を書く**
 
   設計書の「ルールの中身」を1行1ルールに分けて書く。`basis` は設計書の「参照する考え方」の名前を使う。`check` は設計書の括弧の中のとおり（「machine。lint で拾えない言語は ai」のようなものは `machine` にし、文の中で補う）。
 
-- [ ] **Step 5: `SKILL.md` と `lint-map.md` を書く**
+- [x] **Step 5: `SKILL.md` と `lint-map.md` を書く**
 
   - `SKILL.md`（frontmatter に `name: quality-rules` と `description`）：いつ読むか（実装の前、テスト仕様書を書く前、レビューの前）、ID の読み方、`check` の3種類、指摘の重さ（重大：止まる・データが壊れる・情報が漏れる／要対応／軽微）、プロジェクトの値は `config/projects/<project>.yaml` の `quality:` にあること、参照する考え方の表（名前と使う場所だけ）。
   - `lint-map.md`：`check: machine` のルール ID ごとに、ESLint・ruff・SwiftLint・clang-tidy の設定の候補と、秘密の値（gitleaks など）・依存の脆弱性（npm audit、pip-audit など）の道具。冒頭に「設定名は導入するときに各ツールの文書で確かめる」と書く。
 
-- [ ] **Step 6: テストが通ることを確かめる**
+- [x] **Step 6: テストが通ることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/quality-framework/unit | tail -3` と `python3 scripts/quality/check_rules.py`
   Expected: 全部 PASS、`<件数> 件のルール OK`。
 
-- [ ] **Step 7: `BASE` に足して、全体を確かめてコミット**
+- [x] **Step 7: `BASE` に足して、全体を確かめてコミット**
 
   Run: `python3 scripts/check.py --quick && python3 scripts/ci/check_no_project_names.py && python3 scripts/ci/validate_configs.py`
   Expected: どれも終了コード 0。
