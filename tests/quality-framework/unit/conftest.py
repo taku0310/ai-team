@@ -9,5 +9,7 @@ for p in [
     SCRIPTS / "review-management",
     SCRIPTS / "quality-gate",
     SCRIPTS / "traceability",
+    SCRIPTS / "verification",
+    SCRIPTS / "status",
 ]:
     sys.path.insert(0, str(p))

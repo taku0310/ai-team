@@ -24,3 +24,6 @@ __pycache__/
 
 # Generated output (progress dashboard)
 /build/
+
+# /verify の出典の写しなど（git に入れない）
+.cache/

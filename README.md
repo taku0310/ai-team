@@ -8,6 +8,8 @@
 |---|---|---|
 | Superpowers | `.claude/settings.json`（`enabledPlugins`） | 普段の開発の進め方（要件の整理 → 計画 → TDD → レビュー） |
 | 文書レビュー基盤 | `.claude/agents` `commands` `skills`、`config/`、`scripts/`、`docs/ai-design-review-*.md` | 設計書を 設計 → レビュー → 修正 → 再レビュー → Quality Gate で仕上げる（`/run-cycle` など） |
+| 軽い照合 | `.claude/commands/verify.md`、`agents/verify-agent.md`、`skills/verification/`、`scripts/verification/` | 書いた係とは別のエージェントが文章を出典と照合し、直して、人が確認して完了にする（`/verify`）。最後の直しも差分だけ照合し直し、言い切りの語は文書をまたいで確かめる。記録は `docs/verification/` |
+| 計画書のチェック漏れ | `scripts/status/check_plan_prs.py` | マージ済みの PR なのにチェックが付いていない計画書の Step を挙げる（`gh` を使う。手で動かす） |
 | hook | `.claude/hooks/`、`.claude/settings.json` | 危ない操作を止める、文書を検査する、作業終了時にチェックを走らせる |
 | チェックの入り口 | `scripts/check.py` | Stop hook と CI が共通で呼ぶ。複製先で自分のコマンドを足す |
 | CI | `.github/workflows/ci.yml` | feature ブランチへの push では形式チェックと `check.py --quick`。PR と `main` への push では、それに `FULL` を加えた全部（ジョブ名 `check`。ブランチ保護で必須にする） |
