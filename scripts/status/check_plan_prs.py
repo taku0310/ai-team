@@ -22,7 +22,9 @@ from typing import Callable, Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UNCHECKED = re.compile(r"^\s*- \[ \]")
-STEP_OR_HEADING = re.compile(r"^\s*(- \[[ xX]\]|#{1,6}\s)")
+# 本文の終わり: 次のチェック欄か、字下げのない見出し。コードの塊（``` の中）の行は見ない（# のコメントがあるため）。
+STEP_OR_HEADING = re.compile(r"^(\s*- \[[ xX]\]|#{1,6}\s)")
+FENCE = re.compile(r"^\s*(```|~~~)")
 PR_NUMBER = re.compile(r"#(\d+)(?!\d)")
 
 
@@ -34,8 +36,11 @@ def unchecked_pr_steps(text: str) -> list[tuple[int, str, list[int]]]:
         if not UNCHECKED.match(line):
             continue
         body = [line]
+        in_fence = False
         for following in lines[i + 1:]:
-            if STEP_OR_HEADING.match(following):
+            if FENCE.match(following):
+                in_fence = not in_fence
+            elif not in_fence and STEP_OR_HEADING.match(following):
                 break
             body.append(following)
         numbers = list(dict.fromkeys(int(m) for b in body for m in PR_NUMBER.findall(b)))

@@ -49,3 +49,19 @@ def test_record_is_found_again_on_another_day():
     command = (CLAUDE / "commands" / "verify.md").read_text(encoding="utf-8")
     assert "docs/verification/*-<name>.md" in command
     assert "check_record.py docs/verification/<今日の日付>-<name>.md" not in command
+
+
+def test_fixes_after_the_last_source_round_are_diff_checked():
+    command = (CLAUDE / "commands" / "verify.md").read_text(encoding="utf-8")
+    assert "最後の回（6 を含む）のあとで直したところだけ" not in command
+    assert "最後に出典と照合した回" in command
+    assert "`--rounds 1` なら 3" in command and "6 の直しを含む" in command
+    skill = (CLAUDE / "skills" / "verification" / "SKILL.md").read_text(encoding="utf-8")
+    assert "最後に出典と照合した回" in skill
+
+
+def test_confirmed_rows_changed_later_are_reset():
+    command = (CLAUDE / "commands" / "verify.md").read_text(encoding="utf-8")
+    assert "git log" in command and "未確認に戻す" in command
+    skill = (CLAUDE / "skills" / "verification" / "SKILL.md").read_text(encoding="utf-8")
+    assert "未確認に戻す" in skill

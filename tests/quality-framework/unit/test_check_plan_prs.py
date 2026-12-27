@@ -94,3 +94,26 @@ def test_one_gh_failure_does_not_hide_other_findings(tmp_path):
     assert code == 1
     assert "PR #123 はマージ済み" in text
     assert "#13" in text and "飛ばし" in text
+
+
+FENCE_PLAN = """# 計画
+
+- [ ] **Step 5: PR を作る**
+
+  ```bash
+  # push
+  git push
+  ```
+
+  PR #20 を作る。
+
+## 次の節
+
+- [ ] **Step 6:** 片付ける
+"""
+
+
+def test_comment_in_code_block_does_not_end_step_body():
+    assert check_plan_prs.unchecked_pr_steps(FENCE_PLAN) == [
+        (3, "- [ ] **Step 5: PR を作る**", [20]),
+    ]
