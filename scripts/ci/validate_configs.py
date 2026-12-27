@@ -5,6 +5,7 @@ Skips .claude/worktrees/ (other git worktrees) and anything under node_modules.
 Also checks two cross-file values:
 - config/document-types/*.yaml skip_close_conditions: only conditions the Quality Gate allows to skip
 - config/projects/*.yaml documents: every value is an existing document_type
+- config/projects/*.yaml quality: the shape scripts/quality/check_layers.py reads
 """
 from __future__ import annotations
 
@@ -15,14 +16,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality-gate"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quality"))
 from simple_yaml import load_simple_yaml  # noqa: E402
 from evaluate import SKIPPABLE_CONDITIONS  # noqa: E402
+from check_layers import quality_errors  # noqa: E402
 
 
 def _skipped(root: Path, path: Path) -> bool:
     """Git worktrees under .claude/worktrees/ and anything under node_modules are not this repo's config."""
     parts = path.relative_to(root).parts
     return "node_modules" in parts or parts[:2] == (".claude", "worktrees")
+
+
+def _quality_errors(rel: str, quality: object) -> list[str]:
+    """quality: の形。検査そのものは scripts/quality/check_layers.py の quality_errors（同じ決まりを2か所に書かない）。"""
+    return [f"{rel}: {e}" for e in quality_errors(quality)]
 
 
 def _cross_checks(root: Path, loaded: dict[Path, dict]) -> list[str]:
@@ -43,6 +51,9 @@ def _cross_checks(root: Path, loaded: dict[Path, dict]) -> list[str]:
         if bad:
             errors.append(f"{path.relative_to(root)}: skip_close_conditions に外せない条件 {bad}"
                           f"（外せるのは {sorted(SKIPPABLE_CONDITIONS)}）")
+    for path, data in loaded.items():
+        if path.parent == root / "config" / "projects" and "quality" in data:
+            errors.extend(_quality_errors(str(path.relative_to(root)), data["quality"]))
     for path, data in loaded.items():
         if path.parent != root / "config" / "projects" or "documents" not in data:
             continue

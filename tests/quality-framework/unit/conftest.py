@@ -11,5 +11,6 @@ for p in [
     SCRIPTS / "traceability",
     SCRIPTS / "verification",
     SCRIPTS / "status",
+    SCRIPTS / "quality",
 ]:
     sys.path.insert(0, str(p))

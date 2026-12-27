@@ -32,6 +32,8 @@ BASE: list[list[str]] = [
     [sys.executable, "tests/run_tests.py", "tests/quality-framework/unit"],
     [sys.executable, "tests/run_tests.py", "tests/hooks"],
     [sys.executable, "tests/run_tests.py", "tests/dashboard"],
+    [sys.executable, "scripts/quality/check_rules.py"],
+    [sys.executable, "scripts/quality/check_layers.py"],
 ]
 
 QUICK: list[list[str]] = [

@@ -40,3 +40,31 @@ document_defaults:
 # ここから文書種別を引き、その種別の skip_close_conditions を判定から外す。
 documents:
   requirements-spec.md: requirements_spec
+
+# 品質の値（.claude/skills/quality-rules/ のルールが参照する）。
+quality:
+  # 品質の目標。期間や条件つきの数字で書く。
+  targets:
+    - 可用性 99.9%（月）
+    - 95% の応答が 200ms 以内（1 万件のとき）
+  # lint に設定する上限。ベースは読まない。プロジェクトが lint の設定に写す。
+  thresholds:
+    max_function_lines: 50
+    max_complexity: 10
+  # 層の分け方。書くと scripts/quality/check_layers.py が層の向きを検査する。
+  # 上の層から順に並べる。ある層は、自分とそれより下の層だけを使える。
+  # layers:
+  #   order:
+  #     - application
+  #     - control
+  #     - driver
+  #   paths:
+  #     application:
+  #       - src/app
+  #     control:
+  #       - src/control
+  #     driver:
+  #       - src/driver
+  # Python の import を探し始めるフォルダ。省略時はリポジトリの直下。
+  # import_roots:
+  #   - src

@@ -1,0 +1,273 @@
+# 品質のルール集。使い方は SKILL.md。
+# 形と言葉は scripts/quality/check_rules.py が検査する（check.py の BASE）。
+# プロジェクトごとの値（目標、上限、層）は config/projects/<project>.yaml の quality: に書く。
+
+rules:
+  - id: QR-FUN-01
+    area: test_spec
+    rule: どの要求（REQ-ID）にもテストケースを1件以上付ける。
+    check: machine
+    basis: ISO/IEC 25010（機能適合性）
+  - id: QR-FUN-02
+    area: test_spec
+    rule: 境界値（0、1、上限、上限+1）と異常な入力のケースを入れる。
+    check: ai
+    basis: ISTQB のテスト技法（境界値分析、同値分割）
+  - id: QR-FUN-03
+    area: test_spec
+    rule: 期待結果は具体的な値で書く（「正しく表示される」ではなく、表示される値を書く）。
+    check: ai
+    basis: ISTQB のテスト技法
+  - id: QR-FUN-04
+    area: code
+    rule: 入力の値の範囲と単位を、関数の引数の名前か型か説明に書く。
+    check: ai
+    basis: ISO/IEC 25010（機能適合性）
+  - id: QR-REL-01
+    area: code
+    rule: 外部への呼び出し（通信、ファイル、DB）には必ずタイムアウトを付ける。
+    check: ai
+    basis: ISO/IEC 25010（信頼性）
+  - id: QR-REL-02
+    area: code
+    rule: リトライは回数の上限と間隔を決めて書く。上限のないリトライは書かない。
+    check: ai
+    basis: ISO/IEC 25010（信頼性）
+  - id: QR-REL-03
+    area: code
+    rule: 例外を捕まえて何もしない書き方（空の catch、except: pass）は書かない。
+    check: machine
+    fallback: ai
+    basis: ISO/IEC 25010（信頼性）
+  - id: QR-REL-04
+    area: code
+    rule: 開いたもの（ファイル、接続、ロック）は with、finally、defer などで必ず閉じる。
+    check: ai
+    basis: ISO/IEC 25010（信頼性）
+  - id: QR-REL-05
+    area: code
+    rule: 失敗したときの動き（止める、縮退して続ける）を決め、コードと設計書の両方に書く。
+    check: ai
+    basis: ISO/IEC 25010（信頼性・障害許容性）
+  - id: QR-REL-06
+    area: test_spec
+    rule: 障害を起こすケース（つながる先が止まる、応答が遅い、ディスクがいっぱい）を入れる。
+    check: ai
+    basis: ISO/IEC 25010（信頼性・障害許容性）
+  - id: QR-REL-07
+    area: test_spec
+    rule: 止まったあとに元の状態へ戻るまでの手順をテストし、戻るまでの時間の目標と比べる。
+    check: ai
+    basis: ISO/IEC 25010（信頼性・回復性）
+  - id: QR-REL-08
+    area: test_spec
+    rule: 可用性の目標は、期間つきの数字（SLO。例：月 99.9%）で書く。
+    check: ai
+    basis: SRE の SLO とエラーバジェット
+  - id: QR-SEC-01
+    area: code
+    rule: 外から来た入力（画面、通信、ファイル、環境変数）は、受け取った入口で型と範囲を検査する。
+    check: ai
+    basis: OWASP Top 10、OWASP ASVS
+  - id: QR-SEC-02
+    area: code
+    rule: 秘密の値（パスワード、鍵、トークン）をコードとログに書かない。
+    check: machine
+    basis: OWASP Top 10
+  - id: QR-SEC-03
+    area: code
+    rule: SQL は値を文字列で埋め込まず、プレースホルダを使う。
+    check: machine
+    fallback: ai
+    basis: OWASP Top 10（インジェクション）
+  - id: QR-SEC-04
+    area: code
+    rule: 使う権限（ファイル、DB、API）は、その処理に要るものだけにする。
+    check: ai
+    basis: OWASP ASVS（最小権限）
+  - id: QR-SEC-05
+    area: code
+    rule: 使っている依存パッケージの脆弱性を、検査の道具で確かめる。
+    check: machine
+    basis: OWASP Top 10（脆弱で古いコンポーネント）
+  - id: QR-SEC-06
+    area: code
+    rule: 利用者に見せる値は、出す先（HTML、URL、シェル）に合わせてエスケープする。
+    check: ai
+    basis: OWASP Top 10（インジェクション）
+  - id: QR-SEC-07
+    area: test_spec
+    rule: 不正な入力（長すぎる、形式違い、記号入り）のケースを入れる。
+    check: ai
+    basis: OWASP ASVS
+  - id: QR-SEC-08
+    area: test_spec
+    rule: 権限の境目のケース（他人のデータが見えないか、権限のない操作が拒まれるか）を入れる。
+    check: ai
+    basis: OWASP Top 10（アクセス制御の不備）
+  - id: QR-PRF-01
+    area: code
+    rule: ループの中で通信や DB を呼ばない。まとめて取得する。
+    check: ai
+    basis: ISO/IEC 25010（性能効率性）
+  - id: QR-PRF-02
+    area: code
+    rule: 件数に上限のない読み込みをしない。ページングか上限を付ける。
+    check: ai
+    basis: ISO/IEC 25010（性能効率性・容量）
+  - id: QR-PRF-03
+    area: test_spec
+    rule: 性能の目標を数字で書く（例：95% の応答が 200ms 以内、1 万件で）。
+    check: ai
+    basis: ISO/IEC 25010（性能効率性）
+  - id: QR-PRF-04
+    area: test_spec
+    rule: 性能の目標ごとに、それを測るケースと測る条件（件数、同時に使う数、環境）を書く。
+    check: ai
+    basis: ISO/IEC 25010（性能効率性）
+  - id: QR-MNT-01
+    area: code
+    rule: 関数の長さと複雑さは、プロジェクトの上限（config の quality.thresholds）を超えない。lint で確かめる。
+    check: machine
+    basis: ISO/IEC 25010（保守性）
+  - id: QR-MNT-02
+    area: code
+    rule: 層の向きを守る。下の層は上の層を使わない（scripts/quality/check_layers.py で確かめる）。
+    check: machine
+    basis: レイヤードアーキテクチャ、クリーンアーキテクチャ
+  - id: QR-MNT-03
+    area: code
+    rule: 1つのクラスや関数が変わる理由は1つにする（単一責任）。
+    check: ai
+    basis: SOLID（単一責任の原則）
+  - id: QR-MNT-04
+    area: code
+    rule: 機能を足すときは、既存のコードを書き換えずに、新しいコードを足して広げられる形にする（開放閉鎖）。
+    check: ai
+    basis: SOLID（開放閉鎖の原則）
+  - id: QR-MNT-05
+    area: code
+    rule: 派生した型は、元の型の代わりに使っても約束（入力の範囲、戻り値、例外）を破らない。
+    check: ai
+    basis: SOLID（リスコフの置換原則）
+  - id: QR-MNT-06
+    area: code
+    rule: 使う側が使わないメソッドを持つインターフェースを作らない。小さく分ける。
+    check: ai
+    basis: SOLID（インターフェース分離の原則）
+  - id: QR-MNT-07
+    area: code
+    rule: 中身を差し替える部品は、使う側が具体的な型ではなく抽象（インターフェース）に依存する形にする。
+    check: ai
+    basis: SOLID（依存性逆転の原則）
+  - id: QR-MNT-08
+    area: code
+    rule: 同じ知識（計算式、決まり、値）を2か所に書かない。
+    check: ai
+    basis: DRY
+  - id: QR-MNT-09
+    area: code
+    rule: 今使わない機能、引数、設定を作らない。
+    check: ai
+    basis: YAGNI、KISS
+  - id: QR-MNT-10
+    area: code
+    rule: 意味のわからない数字を直接書かず、名前の付いた定数にする。
+    check: machine
+    basis: ISO/IEC 25010（保守性・解析性）
+  - id: QR-MNT-11
+    area: code
+    rule: テストは振る舞い（入力と出力）を確かめ、中の作り（非公開の関数、呼ばれた回数）に依存しない。
+    check: ai
+    basis: テストピラミッド
+  - id: QR-MNT-12
+    area: code
+    rule: テストの期待値は、実装と同じ計算で作らず、決め打ちの値で書く。
+    check: ai
+    basis: ISO/IEC 25010（保守性・試験性）
+  - id: QR-OPS-01
+    area: code
+    rule: ログには、何が起きたかと、関係するもの（対象の ID、入力の要点）を残す。
+    check: ai
+    basis: ISO/IEC 25010（保守性・解析性）
+  - id: QR-OPS-02
+    area: code
+    rule: 個人情報と秘密の値はログに出さない。
+    check: ai
+    basis: OWASP Top 10（ログと監視の不備）
+  - id: QR-OPS-03
+    area: code
+    rule: 環境で変わる値（接続先、鍵、閾値）はコードに書かず、設定や環境変数から読む。
+    check: ai
+    basis: The Twelve-Factor App（設定）
+  - id: QR-OPS-04
+    area: code
+    rule: ログは出力の流れ（標準出力や決まった出力先）に書き、保存と回転は動かす側に任せる。
+    check: ai
+    basis: The Twelve-Factor App（ログ）
+  - id: QR-USE-01
+    area: code
+    rule: エラーの文言は、何が起きたかと、利用者が次にどうすればよいかを書く。
+    check: ai
+    basis: ISO/IEC 25010（使用性）
+  - id: QR-USE-02
+    area: code
+    rule: 画面を持つソフトは a11y（読み上げ、キーボード操作、色のコントラスト）を確かめる。
+    check: machine
+    fallback: human
+    basis: ISO/IEC 25010（使用性・アクセシビリティ）
+  - id: QR-USE-03
+    area: test_spec
+    rule: 利用者の操作の流れ（始めから目的を果たすまで）でテストするケースを入れる。
+    check: ai
+    basis: ISO/IEC 25010（使用性）
+  - id: QR-REV-01
+    area: review
+    rule: 1つの PR の変更は 400 行までを目安にし、超えるときは分ける。
+    check: human
+    basis: 小さな変更でレビューする（一般的なコードレビューの指針）
+  - id: QR-REV-02
+    area: review
+    rule: 止まる・データが壊れる・情報が漏れる、の指摘は「重大」とし、直すまでマージしない。
+    check: human
+    basis: ISO/IEC 25010（信頼性・セキュリティ）
+  - id: QR-REV-03
+    area: review
+    rule: 書いた係とレビューする係は分け、レビュー係には書いた係の説明を渡さない。
+    check: ai
+    basis: 小さな変更でレビューする（一般的なコードレビューの指針）
+  - id: QR-REV-04
+    area: review
+    rule: 指摘には、ルールの ID と、どんな入力や状態で何が起きるかを書く。
+    check: ai
+    basis: ISO/IEC 25010
+  - id: QR-REV-05
+    area: review
+    rule: 機械の検査や lint で判定できるルールは、レビューで指摘しない。
+    check: ai
+    basis: テストピラミッド
+  - id: QR-TST-01
+    area: test_spec
+    rule: 品質特性ごとに、対象か対象外かを書く。対象外なら理由を書く。
+    check: ai
+    basis: ISO/IEC 25010
+  - id: QR-TST-02
+    area: test_spec
+    rule: 合否の基準は、数字か、はい・いいえで決まる形で書く。
+    check: ai
+    basis: ISTQB のテスト技法
+  - id: QR-TST-03
+    area: test_spec
+    rule: テストの段階（単体、結合、システム）と、自動か手動かを書く。
+    check: ai
+    basis: テストピラミッド
+  - id: QR-TST-04
+    area: test_spec
+    rule: テストに使うデータの出どころを書き、本物の個人情報は使わない。
+    check: ai
+    basis: OWASP ASVS
+  - id: QR-TST-05
+    area: test_spec
+    rule: 手順は、別の人が同じ手順で同じ結果を得られる細かさで書く。
+    check: ai
+    basis: ISTQB のテスト技法
