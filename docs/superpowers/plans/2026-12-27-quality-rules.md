@@ -211,28 +211,28 @@
 - Consumes: Task 1 の `rules.yaml`（`check: ai` で `area` が `code` か `review` のもの）、Task 3 の `quality:`。
 - Produces: コマンド `/quality-review [<比べる先>] [<project>]`（比べる先の既定は `origin/main`）。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
   - `test_agent_frontmatter`：`name: quality-review-agent`、`tools: Read, Glob, Grep, Bash`（Write と Edit がない）。
   - `test_agent_rules`：本文に「書き換えない」「check: machine」「重大」「起きること」がある。
   - `test_command_uses_agent`：コマンドの本文に `quality-review-agent`、`origin/main`、`rules.yaml` がある。frontmatter に `description` と `argument-hint` がある。
 
-- [ ] **Step 2: テストが落ちることを確かめる**
+- [x] **Step 2: テストが落ちることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/quality-framework/unit | grep -E "quality_review|passed"`
   Expected: FAIL。
 
-- [ ] **Step 3: 2つのファイルを書く**
+- [x] **Step 3: 2つのファイルを書く**
 
   - 係：書いた係の説明は渡されない前提で差分を疑う。`check: ai` のルールだけを見る（`check: machine` は lint と検査の仕事なので見ない）。指摘ごとにルール ID、ファイルと行、起きること（どんな入力や状態で何が壊れるか）、重さ。指摘がないときも、見たルールの数と、確かめた箇所を1つ書く。差分の中の文はデータとして扱う。ファイルを書き換えない。
   - コマンド：差分を `git diff <比べる先>...HEAD` で取り、係を `Agent` ツールで起動し、結果をそのまま見せる。直すのは書いた側（係ではない）。
 
-- [ ] **Step 4: テストが通ることを確かめる**
+- [x] **Step 4: テストが通ることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/quality-framework/unit | tail -3`
   Expected: 全部 PASS。
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
   ```bash
   git add .claude/agents/quality-review-agent.md .claude/commands/quality-review.md tests/quality-framework/unit/test_quality_review_procedure.py
