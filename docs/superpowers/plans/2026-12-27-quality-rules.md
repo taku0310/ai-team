@@ -160,7 +160,7 @@
   - `main(argv: list[str]) -> int`（`--root`、既定はリポジトリの直下。`config/projects/*.yaml` のうち `quality.layers` があるものをすべて見る。違反があれば出して 1、なければ 0）
   - `validate_configs.py` に `_quality_errors(rel: str, quality: object) -> list[str]` を足し、`_cross_checks` から呼ぶ。
 
-- [ ] **Step 1: 失敗するテストを書く**（`tmp_path` に小さなリポジトリを作る）
+- [x] **Step 1: 失敗するテストを書く**（`tmp_path` に小さなリポジトリを作る）
 
   層は `order: [application, control, driver]`、`paths: application → src/app、control → src/control、driver → src/driver`。
 
@@ -174,23 +174,23 @@
   - `test_no_layers_config_is_ok`：`config/projects/` がない → 0。`quality:` に `targets` だけ → 0。
   - `test_quality_config_errors`：`order` が文字列 → 1件。`paths` に `order` にない層 → 1件。`paths` の値が文字列 → 1件。`import_roots` が文字列 → 1件。正しい形 → `[]`。
 
-- [ ] **Step 2: テストが落ちることを確かめる**
+- [x] **Step 2: テストが落ちることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/quality-framework/unit | grep -E "check_layers|quality_config|passed"`
   Expected: 読み込みで FAIL。
 
-- [ ] **Step 3: `check_layers.py` を書く**
+- [x] **Step 3: `check_layers.py` を書く**
 
   走査するのは `paths` に書いたフォルダの下だけ。ファイルは `encoding="utf-8", errors="replace"` で読む。Python の `from x import y` は、`x/y.py` が見つかればそれ、なければ `x.py` か `x/__init__.py` に解決する。相対 import の点の数は、そのファイルのフォルダから上がる数。JS は `''`、`.ts`、`.tsx`、`.js`、`.jsx`、`/index.ts`、`/index.js` の順に補って探し、`.js` で終わる指定は `.ts` と `.tsx` も試す。
 
-- [ ] **Step 4: `validate_configs.py` と `example.yaml` を直す**
+- [x] **Step 4: `validate_configs.py` と `example.yaml` を直す**
 
-- [ ] **Step 5: テストが通ることを確かめる**
+- [x] **Step 5: テストが通ることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/quality-framework/unit | tail -3` と `python3 scripts/quality/check_layers.py; echo $?`
   Expected: 全部 PASS、`0`。
 
-- [ ] **Step 6: `BASE` に足して、全体を確かめてコミット**
+- [x] **Step 6: `BASE` に足して、全体を確かめてコミット**
 
   Run: `python3 scripts/check.py --quick && python3 scripts/ci/validate_configs.py && python3 scripts/ci/check_no_project_names.py`
   Expected: どれも終了コード 0。
