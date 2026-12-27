@@ -61,4 +61,4 @@
 
 ### Task 4: PR
 
-- [ ] **Step 1:** push して main 向けの draft PR を作る（PR 番号はこの行に書き足す）
+- [x] **Step 1:** push して main 向けの draft PR を作る（PR #9）
