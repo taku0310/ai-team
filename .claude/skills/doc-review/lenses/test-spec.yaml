@@ -9,3 +9,21 @@ additional_dimensions:
   - id: negative_case_coverage
     name: 異常系テストの網羅性
     prompt: 正常系だけでなく、境界値・異常入力・障害注入のテストケースが含まれているか。
+  - id: quality_perspective
+    name: 品質特性ごとのテスト観点
+    prompt: 品質特性ごとに、対象か対象外か(対象外なら理由)が書かれ、対象の特性に合格の条件とテストケースが1件以上あるか。
+  - id: availability_recovery
+    name: 可用性と復旧
+    prompt: 障害を起こすケース(つながる先の停止・応答の遅れ・資源の枯渇)と、元の状態へ戻るまでの手順のテストがあり、可用性の目標が期間つきの数字で書かれているか。
+  - id: performance_targets
+    name: 性能の目標
+    prompt: 性能の合否が数字で書かれ、それを測るケースと測る条件(件数・同時に使う数・環境)が書かれているか。
+  - id: security_cases
+    name: セキュリティのケース
+    prompt: 不正な入力と権限の境目(他人のデータが見えないか、権限のない操作が拒まれるか)のケースがあるか。
+  - id: test_technique
+    name: テスト技法
+    prompt: 境界値分析・同値分割・デシジョンテーブル・状態遷移などの技法で、ケースの選び方が説明されているか。
+  - id: test_level
+    name: テストの段階
+    prompt: 単体・結合・システムの段階と、自動か手動かが書かれているか。
