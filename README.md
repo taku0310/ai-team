@@ -8,6 +8,7 @@
 |---|---|---|
 | Superpowers | `.claude/settings.json`（`enabledPlugins`） | 普段の開発の進め方（要件の整理 → 計画 → TDD → レビュー） |
 | 文書レビュー基盤 | `.claude/agents` `commands` `skills`、`config/`、`scripts/`、`docs/ai-design-review-*.md` | 設計書を 設計 → レビュー → 修正 → 再レビュー → Quality Gate で仕上げる（`/run-cycle` など） |
+| 品質のルール | `.claude/skills/quality-rules/`、`scripts/quality/`、`.claude/agents/quality-review-agent.md`、`/quality-review` | 品質特性ごとのコーディング・テスト仕様書・レビューのルール（`rules.yaml`）。機械で確かめるものは検査と lint（`lint-map.md`）、層の向きは `check_layers.py`、判断の要るものはレビュー係（`/quality-review`） |
 | hook | `.claude/hooks/`、`.claude/settings.json` | 危ない操作を止める、文書を検査する、作業終了時にチェックを走らせる |
 | チェックの入り口 | `scripts/check.py` | Stop hook と CI が共通で呼ぶ。複製先で自分のコマンドを足す |
 | CI | `.github/workflows/ci.yml` | feature ブランチへの push では形式チェックと `check.py --quick`。PR と `main` への push では、それに `FULL` を加えた全部（ジョブ名 `check`。ブランチ保護で必須にする） |
@@ -25,6 +26,8 @@ GitHub では自分のリポジトリを同じアカウントに fork できな�
 
 - [ ] `CLAUDE.md` の「複製先で埋める」欄（プロジェクト概要、言語・ビルド・テスト、固有の制約）を書く
 - [ ] `scripts/check.py` の `QUICK`（速いもの: lint、単体テスト）と `FULL`（重いもの: フルビルド、結合テスト）に自分のコマンドを足す。空のままだと `check.py` が失敗し、Stop hook と CI も止まる（`BASE` はベース自身のテストなので、そのまま残す）
+- [ ] `.claude/skills/quality-rules/lint-map.md` を見て、その言語の lint と設定を `scripts/check.py` の `QUICK` に登録する（上限の数字は `config/projects/<project>.yaml` の `quality.thresholds` に書く）
+- [ ] 層の分け方を決めたら、`config/projects/<project>.yaml` に `quality.layers` を書く（`scripts/quality/check_layers.py` が層の向きを検査する。書き方は `config/projects/example.yaml`）
 - [ ] 文書レビュー基盤を使うなら、`config/projects/example.yaml` をコピーして `config/projects/<project>.yaml` を作る
 - [ ] `docs/status/status.yaml` に、そのプロジェクトの目的とリスクを書く
 - [ ] GitHub に push したら、`bash scripts/setup/protect_main.sh` で `main` を保護する（PR 必須、CI の `check` 合格必須、force push 禁止。管理者にも適用）

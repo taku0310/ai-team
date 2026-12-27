@@ -9,6 +9,11 @@
 ## 進め方
 
 - **普段の開発は Superpowers の流れで進める**: brainstorming（要件の整理）→ writing-plans（計画）→ TDD で実装 → レビュー。
+- **品質のルールを使う**（ルールは `.claude/skills/quality-rules/`）。
+  - ブレストの設計書に「品質の目標」の節を作る。対象にする品質特性を2〜4個選び、合格の条件を数字で書く。
+  - 計画書には、品質の目標ごとに、それを確かめる Step を入れる。
+  - 実装の前、テスト仕様書を書く前に `.claude/skills/quality-rules/` を読む。
+  - レビューでは `/code-review` に加えて `/quality-review` を使う。
 - **設計書をきちんと残したいとき**（要件定義書・基本設計書・詳細設計書など）は、文書レビュー基盤を使う。
   - まとめて回す: `/run-cycle <document_type> <project>`
   - 個別に回す: `/design` `/review` `/fix` `/re-review` `/quality-gate`
