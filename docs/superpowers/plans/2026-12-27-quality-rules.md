@@ -115,27 +115,27 @@
 - Consumes: なし。
 - Produces: 必須の節「品質特性ごとのテスト観点」（「テスト方針」の次）、観点の ID `quality_perspective` `availability_recovery` `performance_targets` `security_cases` `test_technique` `test_level`。
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
   - `test_required_section_added`：`required_sections` の2番目が「テスト方針」、3番目が「品質特性ごとのテスト観点」。
   - `test_template_headings_follow_required_sections`：テンプレートの `## ` 見出しから番号を除いた並びが `required_sections` と同じ。
   - `test_lens_has_quality_dimensions`：レンズの `additional_dimensions` の `id` に、既存の3つと上の6つがすべてある。
 
-- [ ] **Step 2: テストが落ちることを確かめる**
+- [x] **Step 2: テストが落ちることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/quality-framework/unit | grep -E "test_spec_type|passed"`
   Expected: 1件目と3件目が FAIL。
 
-- [ ] **Step 3: 3つのファイルを直す**
+- [x] **Step 3: 3つのファイルを直す**
 
   テンプレートの新しい見出しの下に、注記を1〜3行（対象にする特性と確かめるテスト ID、対象外ならその理由、合否は数字か、はい・いいえで決まる形）。レンズの `prompt` は設計書の「6. テスト仕様書の型」の文をもとにする。
 
-- [ ] **Step 4: テストが通ることを確かめる**
+- [x] **Step 4: テストが通ることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/quality-framework/unit | tail -3`
   Expected: 全部 PASS。
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
   ```bash
   git add config/document-types/test-spec.yaml .claude/skills/doc-design/templates/test-spec.md.tmpl .claude/skills/doc-review/lenses/test-spec.yaml tests/quality-framework/unit/test_test_spec_type.py
