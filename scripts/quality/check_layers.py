@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""層の向きを検査する: 下の層のファイルが上の層を使っていたら落とす。
+
+    python3 scripts/quality/check_layers.py [--root <dir>]
+
+config/projects/*.yaml のうち quality.layers があるものをすべて見る。どれにもなければ
+何もせず終了コード 0。層は quality.layers.order に上から順に書き、各層のフォルダは
+quality.layers.paths に書く。ある層のファイルは、自分の層と、それより下の層だけを使える。
+
+読む import（行の先頭から始まる文だけ。コメントの中は読まない）:
+  Python   import a.b / from a.b import c / from . import x
+  TS・JS   import ... from '...' / export ... from '...' / import('...') / require('...')（. で始まるものだけ）
+  C・C++   #include "..."（<...> は見ない）
+リポジトリ内に見つからない import（外部のパッケージなど）と、どの層にも入らないファイルは見ない。
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from simple_yaml import load_simple_yaml  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+KINDS = {".py": "py",
+         ".ts": "js", ".tsx": "js", ".js": "js", ".jsx": "js", ".mjs": "js", ".cjs": "js",
+         ".c": "c", ".h": "c", ".cc": "c", ".cpp": "c", ".hpp": "c"}
+
+PY_IMPORT = re.compile(r"^\s*import\s+([\w.]+(?:\s+as\s+\w+)?(?:\s*,\s*[\w.]+(?:\s+as\s+\w+)?)*)")
+PY_FROM = re.compile(r"^\s*from\s+(\.*[\w.]*)\s+import\s+\(?\s*([^#]*)")
+JS_FROM = re.compile(r"^\s*(?:import|export)\b[^'\"]*?\bfrom\s+['\"]([^'\"]+)['\"]")
+JS_BARE = re.compile(r"^\s*import\s+['\"]([^'\"]+)['\"]")
+JS_CALL = re.compile(r"\b(?:import|require)\(\s*['\"]([^'\"]+)['\"]\s*\)")
+C_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"')
+JS_SUFFIXES = ["", ".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.js"]
+
+
+def layer_of(rel_path: str, paths: dict[str, list[str]]) -> str | None:
+    """rel_path が入る層。パスの区切りで前方一致し、複数に当たれば最も長いもの。"""
+    best, best_len = None, -1
+    for layer, prefixes in paths.items():
+        for prefix in prefixes:
+            p = prefix.strip("/")
+            if (rel_path == p or rel_path.startswith(p + "/")) and len(p) > best_len:
+                best, best_len = layer, len(p)
+    return best
+
+
+def _is_comment(line: str) -> bool:
+    s = line.lstrip()
+    return s.startswith(("#", "//", "/*", "*")) and not s.startswith("#include") \
+        and not re.match(r"#\s*include", s)
+
+
+def find_imports(path: Path, text: str) -> list[tuple[int, str, str]]:
+    kind = KINDS.get(path.suffix)
+    found: list[tuple[int, str, str]] = []
+    if kind is None:
+        return found
+    for n, line in enumerate(text.splitlines(), 1):
+        if kind == "py":
+            if line.lstrip().startswith("#"):
+                continue
+            m = PY_FROM.match(line)
+            if m:
+                base = m.group(1)
+                names = [x.strip().split()[0] for x in m.group(2).replace(")", "").split(",") if x.strip()]
+                for name in names or ["*"]:
+                    if name == "*":
+                        found.append((n, kind, base))
+                    else:
+                        sep = "" if base.endswith(".") else "."
+                        found.append((n, kind, f"{base}{sep}{name}"))
+                continue
+            m = PY_IMPORT.match(line)
+            if m:
+                for part in m.group(1).split(","):
+                    found.append((n, kind, part.strip().split()[0]))
+        elif kind == "js":
+            if _is_comment(line):
+                continue
+            specs = [m.group(1) for m in (JS_FROM.match(line), JS_BARE.match(line)) if m]
+            specs += JS_CALL.findall(line)
+            for spec in dict.fromkeys(specs):
+                if spec.startswith("."):
+                    found.append((n, kind, spec))
+        else:
+            m = C_INCLUDE.match(line)
+            if m:
+                found.append((n, kind, m.group(1)))
+    return found
+
+
+def _norm(p: Path) -> Path:
+    """".." を畳む（シンボリックリンクはたどらない。root と同じ書き方のままにするため）。"""
+    return Path(os.path.normpath(p))
+
+
+def _first_existing(candidates: list[Path]) -> Path | None:
+    for c in candidates:
+        if c.exists():
+            return c
+    return None
+
+
+def _resolve_py(src: Path, spec: str, root: Path, import_roots: list[str]) -> Path | None:
+    dots = len(spec) - len(spec.lstrip("."))
+    parts = [p for p in spec[dots:].split(".") if p]
+    if dots:
+        bases = [_norm(src.parent.joinpath(*([".."] * (dots - 1))))]
+    else:
+        bases = [_norm(root / r) for r in (import_roots or ["."])]
+    for base in bases:
+        # from x import y: y がモジュールならそれ、なければ x を見る
+        for cut in range(len(parts), -1, -1):
+            if cut == 0 and not dots:
+                break
+            p = base.joinpath(*parts[:cut])
+            hit = _first_existing([p.with_suffix(".py") if parts[:cut] else p / "__init__.py",
+                                   p / "__init__.py", p if p.is_dir() else p / "__missing__"])
+            if hit:
+                return _norm(hit)
+    return None
+
+
+def resolve(src: Path, kind: str, spec: str, root: Path, import_roots: list[str]) -> Path | None:
+    if kind == "py":
+        return _resolve_py(src, spec, root, import_roots)
+    if kind == "js":
+        base = src.parent / spec
+        cands = [Path(str(base) + s) for s in JS_SUFFIXES]
+        if spec.endswith(".js"):
+            stem = str(base)[:-3]
+            cands += [Path(stem + ".ts"), Path(stem + ".tsx")]
+        hit = _first_existing([c for c in cands if c.is_file()] or [])
+        return _norm(hit) if hit else None
+    hit = _first_existing([src.parent / spec, root / spec])
+    return _norm(hit) if hit and hit.is_file() else None
+
+
+def violations(root: Path, quality: dict) -> list[str]:
+    root = _norm(root.absolute())
+    layers = quality.get("layers") or {}
+    order: list[str] = list(layers.get("order") or [])
+    paths: dict[str, list[str]] = dict(layers.get("paths") or {})
+    import_roots = list(quality.get("import_roots") or [])
+    rank = {name: i for i, name in enumerate(order)}
+    out: list[str] = []
+    seen: set[Path] = set()
+    for layer in order:
+        for prefix in paths.get(layer, []):
+            folder = root / prefix
+            if not folder.is_dir():
+                continue
+            for f in sorted(folder.rglob("*")):
+                if f in seen or not f.is_file() or f.suffix not in KINDS:
+                    continue
+                seen.add(f)
+                rel = f.relative_to(root).as_posix()
+                own = layer_of(rel, paths)
+                if own is None:
+                    continue
+                text = f.read_text(encoding="utf-8", errors="replace")
+                for line_no, kind, spec in find_imports(f, text):
+                    target = resolve(f, kind, spec, root, import_roots)
+                    if target is None:
+                        continue
+                    try:
+                        trel = target.relative_to(root).as_posix()
+                    except ValueError:
+                        continue
+                    used = layer_of(trel, paths)
+                    if used is not None and rank[used] < rank[own]:
+                        out.append(f"{rel}:{line_no}: {own} が {used} を使っている（{spec}）")
+    return out
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=REPO_ROOT)
+    root = parser.parse_args(argv).root
+    found: list[str] = []
+    checked = 0
+    for cfg in sorted((root / "config" / "projects").glob("*.yaml")):
+        try:
+            data = load_simple_yaml(cfg)
+        except Exception as e:  # noqa: BLE001 — 読めない理由をそのまま出して落とす
+            found.append(f"{cfg.relative_to(root)}: {e}")
+            continue
+        quality = data.get("quality") if isinstance(data, dict) else None
+        if isinstance(quality, dict) and quality.get("layers"):
+            checked += 1
+            found.extend(violations(root, quality))
+    for line in found:
+        print(f"NG  {line}")
+    if found:
+        return 1
+    print(f"層の向き OK（{checked} プロジェクト）")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

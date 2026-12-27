@@ -5,6 +5,7 @@ Skips .claude/worktrees/ (other git worktrees) and anything under node_modules.
 Also checks two cross-file values:
 - config/document-types/*.yaml skip_close_conditions: only conditions the Quality Gate allows to skip
 - config/projects/*.yaml documents: every value is an existing document_type
+- config/projects/*.yaml quality: the shape scripts/quality/check_layers.py reads
 """
 from __future__ import annotations
 
@@ -25,6 +26,40 @@ def _skipped(root: Path, path: Path) -> bool:
     return "node_modules" in parts or parts[:2] == (".claude", "worktrees")
 
 
+def _str_list(value: object) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) and v for v in value)
+
+
+def _quality_errors(rel: str, quality: object) -> list[str]:
+    """quality: の形（targets・import_roots は文字列のリスト、layers は order と paths）。"""
+    if not isinstance(quality, dict):
+        return [f"{rel}: quality は「キー: 値」の組で書く"]
+    errors: list[str] = []
+    for key in ("targets", "import_roots"):
+        if key in quality and not _str_list(quality[key]):
+            errors.append(f"{rel}: quality.{key} は文字列のリストで書く")
+    if "thresholds" in quality and not isinstance(quality["thresholds"], dict):
+        errors.append(f"{rel}: quality.thresholds は「名前: 値」の組で書く")
+    if "layers" not in quality:
+        return errors
+    layers = quality["layers"]
+    if not isinstance(layers, dict):
+        return errors + [f"{rel}: quality.layers は order と paths で書く"]
+    order = layers.get("order")
+    if not _str_list(order):
+        errors.append(f"{rel}: quality.layers.order は層の名前のリストで書く（上の層から順に）")
+        order = []
+    paths = layers.get("paths")
+    if not isinstance(paths, dict):
+        return errors + [f"{rel}: quality.layers.paths は「層の名前: フォルダのリスト」で書く"]
+    for name, folders in paths.items():
+        if order and name not in order:
+            errors.append(f"{rel}: quality.layers.paths の {name} が order にない")
+        if not _str_list(folders):
+            errors.append(f"{rel}: quality.layers.paths.{name} はフォルダのリストで書く")
+    return errors
+
+
 def _cross_checks(root: Path, loaded: dict[Path, dict]) -> list[str]:
     errors: list[str] = []
     types_dir = root / "config" / "document-types"
@@ -43,6 +78,9 @@ def _cross_checks(root: Path, loaded: dict[Path, dict]) -> list[str]:
         if bad:
             errors.append(f"{path.relative_to(root)}: skip_close_conditions に外せない条件 {bad}"
                           f"（外せるのは {sorted(SKIPPABLE_CONDITIONS)}）")
+    for path, data in loaded.items():
+        if path.parent == root / "config" / "projects" and "quality" in data:
+            errors.extend(_quality_errors(str(path.relative_to(root)), data["quality"]))
     for path, data in loaded.items():
         if path.parent != root / "config" / "projects" or "documents" not in data:
             continue
