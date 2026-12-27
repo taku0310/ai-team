@@ -2,7 +2,7 @@
 # 値の中に # を書かない（コメントとして消える）。
 # 複製したら、下の project / goals / risks をそのプロジェクトのものに書き換える。
 project: ai-team 個人開発ベース
-updated: 2026-11-29
+updated: 2026-12-15
 goals:
   - id: G1
     title: 最初の実プロジェクトを、このベースから複製して始める
@@ -12,17 +12,17 @@ risks:
     title: 複製先で hook や /run-cycle が想定どおり動かず、立ち上げの初日に作業が止まるおそれ
     impact: 高
     likelihood: 中
-    countermeasure: 手元の複製で hook と check.py を確かめる。実プロジェクトでも初日に /run-cycle を一度通す
-    status: 対策中
-    updated: 2026-11-29
+    countermeasure: 2026-12-06 に ai-flagpedia で /run-cycle を BLOCKED まで通し、hook と check.py が動くことを確かめた。見つかった不具合5件は直してベースに戻した
+    status: 解消
+    updated: 2026-12-15
   - id: R2
     goal: G1
     title: ベースを直しても複製先には届かず、プロジェクトごとに同じ直しが要るおそれ
     impact: 中
     likelihood: 高
-    countermeasure: 1か月使ってから、hook やスキルをプラグインにして配るかを決める
-    status: 監視中
-    updated: 2026-11-29
+    countermeasure: 2026-12-10 に実際に起き、ai-flagpedia で直した5件を手でベースに戻した。当面は、複製先で直したベースの不具合をその週のうちにベースへ戻す。hook・スクリプト・エージェント・スキルをプラグインに切り出し、複製先には config と check.py と CLAUDE.md だけを残す形にするかを、2026-12 中に決める
+    status: 対策中
+    updated: 2026-12-15
   - id: R3
     goal: G1
     title: 台帳の転記確認（Quality Gate の条件6）が Agent B の判断だけで決まり、未転記のまま完了にしてしまうおそれ
