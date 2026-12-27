@@ -45,10 +45,10 @@
 
 **Interfaces:** Produces `unchecked_pr_steps(text: str) -> list[tuple[int, str, list[int]]]`、`main(argv, pr_state=<gh を呼ぶ関数>) -> int`
 
-- [ ] **Step 1:** テストを書く（未チェックの Step の PR 番号を拾う、チェック済みは拾わない、`#12` と `#123` を分ける、マージ済みで 1、未マージで 0、`pr_state` が None を返す（gh なし）と 0 で「飛ばした」を表示）
-- [ ] **Step 2:** テストが落ちることを確かめる
-- [ ] **Step 3:** 実装する
-- [ ] **Step 4:** テストが通ることを確かめる
+- [x] **Step 1:** テストを書く（未チェックの Step の PR 番号を拾う、チェック済みは拾わない、`#12` と `#123` を分ける、マージ済みで 1、未マージで 0、`pr_state` が None を返す（gh なし）と 0 で「飛ばした」を表示）
+- [x] **Step 2:** テストが落ちることを確かめる
+- [x] **Step 3:** 実装する
+- [x] **Step 4:** テストが通ることを確かめる
 
 ### Task 3: 手順と CLAUDE.md
 
