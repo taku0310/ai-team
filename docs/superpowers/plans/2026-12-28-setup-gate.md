@@ -64,7 +64,7 @@
 | README がない | `README.md がない` |
 | 先頭10行に「個人開発用のベースリポジトリ」がある | `README.md: 冒頭がベースの説明のまま` |
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
   テスト用に、済んだ状態の複製を作るヘルパー `_done(tmp_path) -> Path` を置く（CLAUDE.md は「## プロジェクト概要\n\n在庫管理の Web アプリ」と、4つの欄に値を入れた行。check.py は `QUICK: list[list[str]] = [["ruff", "check", "."]]` と `FULL: list[list[str]] = [["pytest"]]`。status.yaml は `project: 在庫管理`。README は `# 在庫管理`）。
 
@@ -76,21 +76,21 @@
   - `test_comment_only_slots_are_empty`：`QUICK: list[list[str]] = [\n    # e.g. ["npm", "run", "lint"]\n]` → `scripts/check.py: QUICK が空`
   - `test_main_exit_codes`：`main` を `_done` に向けて呼ぶと 0、空のフォルダでは 1 で、足りない項目が1行ずつ出る（`main` は `root` を引数で差し替えられるよう、`main(argv, root=None)` にしてよい）
 
-- [ ] **Step 2: テストが落ちることを確かめる**
+- [x] **Step 2: テストが落ちることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/hooks | grep -E "setup_status|passed"`
   Expected: `test_setup_status.py` が import できずに FAIL。
 
-- [ ] **Step 3: `scripts/setup/setup_status.py` を書く**
+- [x] **Step 3: `scripts/setup/setup_status.py` を書く**
 
   check.py は実行せず `ast` で読む（`QUICK`/`FULL` への代入（`Assign` か `AnnAssign`）の値が要素のある `ast.List` なら空でない）。CLAUDE.md の欄は `^- (言語 / フレームワーク|ビルド|テスト|lint):(.*)$` の最初の一致で、値を `strip()` して空かを見る（全角スペースも `str.strip()` で消える）。status.yaml は `^project:(.*)$`。
 
-- [ ] **Step 4: テストが通ることを確かめる**
+- [x] **Step 4: テストが通ることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/hooks | tail -3`
   Expected: 全部 PASS。
 
-- [ ] **Step 5: コミット**
+- [x] **Step 5: コミット**
 
   ```bash
   git add scripts/setup/setup_status.py tests/hooks/test_setup_status.py
