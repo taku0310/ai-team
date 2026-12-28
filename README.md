@@ -77,7 +77,7 @@ brainstorming を始めるときは、Claude に「`QUICK` が空で Stop hook �
 |---|---|---|
 | `guard_bash.py` | Bash を実行する前 | `rm -rf /`・`~`・`.`・`..`・`*` などの広い削除、`main`/`master` への強制プッシュ（`main` 上での引数なしの `git push -f` も含む）、秘密情報ファイルの中身を読む・送るコマンド（`cat .env`、`source .env`、`< .env`、`scp server.key` など）を止める。`cp .env.example .env` のように名前に触れるだけなら通す |
 | `guard_files.py` | ファイルを読む・書く・Grep する前 | `.env`、`*.pem`、`*.key`、`id_rsa*` などの読み書きを止める（`.env.example` などは許可） |
-| `guard_plan.py` | 計画書を書く前 | 複製先で、CLAUDE.md の空欄・`check.py` の `QUICK`/`FULL`・台帳の `project`・README の冒頭のどれかが残っていれば、計画書（`docs/superpowers/plans/` の `.md`）の書き込みを止める。ベースのリポジトリでは何もしない |
+| `guard_plan.py` | 計画書を書く前（Write と Bash） | 複製先で、CLAUDE.md の空欄・`check.py` の `QUICK`/`FULL`・台帳の `project`・README の冒頭のどれかが残っていれば、計画書（`docs/superpowers/plans/` の `.md`）の書き込みを止める。Bash では `>`・`tee`・`cp`・`mv` での書き込みと、`>>`・`touch` での新規作成を止める（読む・既存の計画書に足す・Edit は止めない）。ベースのリポジトリでは何もしない |
 | `check_docs.py` | ファイルを書いた後 | `reviews/` のレビュー CSV と `config/` の YAML を検査し、違反を Claude に返して直させる |
 | `stop_check.py` | Claude が作業を終えるとき | `scripts/check.py --quick` を実行し、失敗なら Claude に直させる。60 秒を超えたら警告だけ出して止めない |
 

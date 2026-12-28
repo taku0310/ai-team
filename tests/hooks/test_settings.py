@@ -16,7 +16,7 @@ def test_hooks_registered_and_files_exist():
     expected = {
         ("PreToolUse", "Bash"): "guard_bash.py",
         ("PreToolUse", "Read|Edit|Write|Grep"): "guard_files.py",
-        ("PreToolUse", "Write"): "guard_plan.py",
+        ("PreToolUse", "Write|Bash"): "guard_plan.py",
         ("PostToolUse", "Edit|Write"): "check_docs.py",
         ("Stop", None): "stop_check.py",
     }

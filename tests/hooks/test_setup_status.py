@@ -4,7 +4,9 @@ import sys
 
 from conftest import REPO_ROOT
 
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "setup"))
+import check  # noqa: E402
 import setup_status  # noqa: E402
 
 CLAUDE_DONE = """# CLAUDE.md
@@ -54,6 +56,10 @@ def test_done_clone_has_no_missing_items(tmp_path):
 
 
 def test_base_templates_are_all_missing(tmp_path):
+    # Only the base still has its templates. A copy fills these files in, so there the test has nothing to check
+    # (running it there would fail the copy's check.py for good once setup is done).
+    if not check.is_base_repo(REPO_ROOT):
+        return
     for rel in ("CLAUDE.md", "scripts/check.py", "docs/status/status.yaml", "README.md"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO_ROOT / rel, tmp_path / rel)
@@ -140,3 +146,60 @@ def test_annotation_without_value_is_empty(tmp_path):
     root = _done(tmp_path)
     _write(root, "scripts/check.py", 'QUICK: list[list[str]]\nFULL = [["pytest"]]\n')
     assert setup_status.missing_items(root) == [QUICK]
+
+
+def test_quoted_project_values_are_unquoted(tmp_path):
+    # Review: YAML quotes are not part of the value, so a quoted base name or "" is still not done.
+    for i, line in enumerate(('project: "ai-team 個人開発ベース"', "project: 'ai-team 個人開発ベース'",
+                              'project: ""', "project: ''", "project:   # まだ決めていない")):
+        root = _done(tmp_path / str(i))
+        _write(root, "docs/status/status.yaml", line + "\n")
+        assert setup_status.missing_items(root) == [PROJECT], line
+    root = _done(tmp_path / "ok")
+    _write(root, "docs/status/status.yaml", 'project: "在庫管理"  # 決まった\n')
+    assert setup_status.missing_items(root) == []
+
+
+def test_later_empty_assignment_wins(tmp_path):
+    # Review: the last assignment decides, as it does when check.py runs.
+    for i, text in enumerate((
+        'QUICK = [["ruff"]]\nQUICK = []\nFULL = [["pytest"]]\n',
+        'QUICK: list[list[str]] = [["ruff"]]\nQUICK: list[list[str]] = []\nFULL = [["pytest"]]\n',
+    )):
+        root = _done(tmp_path / str(i))
+        _write(root, "scripts/check.py", text)
+        assert setup_status.missing_items(root) == [QUICK], text
+    root = _done(tmp_path / "refilled")
+    _write(root, "scripts/check.py", 'QUICK = []\nQUICK = [["ruff"]]\nFULL = [["pytest"]]\n')
+    assert setup_status.missing_items(root) == []
+
+
+def test_unreadable_files_name_the_file(tmp_path):
+    # Review: a broken check.py or a non-UTF-8 file must not end in a bare traceback.
+    root = _done(tmp_path / "syntax")
+    _write(root, "scripts/check.py", "QUICK = [\n")
+    try:
+        setup_status.missing_items(root)
+    except setup_status.UnreadableFile as e:
+        assert str(e).startswith("scripts/check.py が読めない（SyntaxError"), str(e)
+    else:
+        raise AssertionError("UnreadableFile was not raised")
+    root = _done(tmp_path / "bytes")
+    (root / "CLAUDE.md").write_bytes(b"\xff\xfe\xfa")
+    try:
+        setup_status.missing_items(root)
+    except setup_status.UnreadableFile as e:
+        assert str(e).startswith("CLAUDE.md が読めない（UnicodeDecodeError"), str(e)
+    else:
+        raise AssertionError("UnreadableFile was not raised")
+
+
+def test_main_reports_unreadable_file(tmp_path):
+    import io
+    from contextlib import redirect_stdout
+    root = _done(tmp_path)
+    _write(root, "scripts/check.py", "QUICK = [\n")
+    out = io.StringIO()
+    with redirect_stdout(out):
+        assert setup_status.main([], root=root) == 2
+    assert out.getvalue().startswith("判定できませんでした: scripts/check.py が読めない（SyntaxError"), out.getvalue()

@@ -3,6 +3,7 @@ import os
 import subprocess
 import time
 
+import guard_plan
 from conftest import run_hook
 
 PLAN = "docs/superpowers/plans/2027-01-05-x.md"
@@ -100,12 +101,19 @@ def test_judging_error_allows(tmp_path):
     assert r.returncode == 0, r.stderr
 
 
+def _judging_seconds(root):
+    # Quality goal (performance): judging itself under 1 s. Timed in this process, so Python's start-up time
+    # on a busy machine does not make the test fail at random.
+    start = time.monotonic()
+    guard_plan._missing(root)
+    return time.monotonic() - start
+
+
 def test_judging_is_fast(tmp_path):
     root = _repo(tmp_path)
-    start = time.monotonic()
     r = _write(root, str(root / PLAN))
     assert r.returncode == 2 and "計画書を書く前に" in r.stderr, r.stderr
-    assert time.monotonic() - start < 1.0
+    assert _judging_seconds(root) < 1.0
 
 
 def test_symlinked_root_is_still_judged(tmp_path):
@@ -138,7 +146,71 @@ def test_heaviest_judging_is_fast(tmp_path):
     # Quality goal (performance): all four files read and parsed, plus the git call for .ai-base, under 1 s.
     root = _repo(tmp_path, done=True)
     (root / ".ai-base").write_text("owner/base\n", encoding="utf-8")
-    start = time.monotonic()
     r = _write(root, str(root / PLAN))
     assert r.returncode == 0, r.stderr
-    assert time.monotonic() - start < 1.0
+    assert _judging_seconds(root) < 1.0
+
+
+def test_case_insensitive_file_systems_match_any_case(tmp_path):
+    # Review: on macOS (APFS) and Windows, docs/Superpowers/Plans/ is the same folder as docs/superpowers/plans/.
+    root = tmp_path
+    old = guard_plan.CASE_INSENSITIVE
+    try:
+        guard_plan.CASE_INSENSITIVE = True
+        assert guard_plan.is_plan_path(root, str(root / "Docs/Superpowers/Plans/x.md"))
+        assert not guard_plan.is_plan_path(root, str(root / "Docs/Superpowers/Specs/x.md"))
+        guard_plan.CASE_INSENSITIVE = False
+        assert not guard_plan.is_plan_path(root, str(root / "Docs/Superpowers/Plans/x.md"))
+        assert guard_plan.is_plan_path(root, str(root / "docs/superpowers/plans/x.MD"))
+    finally:
+        guard_plan.CASE_INSENSITIVE = old
+
+
+def _bash(root, command, cwd=None):
+    env = dict(os.environ, AI_BASE_REPO_ROOT=str(root))
+    payload = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(cwd or root)}
+    return run_hook("guard_plan", payload, env=env)
+
+
+def test_bash_creating_a_plan_is_judged(tmp_path):
+    # Review: a plan made through Bash instead of Write must meet the same gate.
+    root = _repo(tmp_path)
+    (root / "draft.md").write_text("x", encoding="utf-8")
+    for command in (
+        f"cat > {PLAN} <<'EOF'\n# plan\nEOF",
+        f"echo x >> {root / PLAN}",
+        f"printf x | tee {PLAN}",
+        f"touch {PLAN}",
+        f"cp draft.md {PLAN}",
+        "mv draft.md docs/superpowers/plans/",
+        "cd docs && cat > superpowers/plans/y.md <<'EOF'\nx\nEOF",
+    ):
+        r = _bash(root, command)
+        assert r.returncode == 2 and "計画書を書く前に" in r.stderr, (command, r.stderr)
+    r = _bash(root, "cat > plans/z.md <<'EOF'\nx\nEOF", cwd=root / "docs/superpowers")
+    assert r.returncode == 2, r.stderr
+
+
+def test_bash_reading_or_editing_a_plan_passes(tmp_path):
+    root = _repo(tmp_path)
+    (root / PLAN).parent.mkdir(parents=True)
+    (root / PLAN).write_text("- [ ] Step 1\n", encoding="utf-8")
+    for command in (
+        f"cat {PLAN}", f"grep -n Step {PLAN}", f"sed -i '' 's/- \\[ \\]/- [x]/' {PLAN}",
+        f"echo x >> {PLAN}",  # appending to an existing plan is editing it, like Edit
+        "ls docs/superpowers/plans", f"cat {PLAN} > /tmp/copy.md", "echo hi > notes.md",
+    ):
+        r = _bash(root, command)
+        assert r.returncode == 0, (command, r.stderr)
+
+
+def test_bash_in_base_repo_is_never_blocked(tmp_path):
+    root = _repo(tmp_path, base=True)
+    assert _bash(root, f"touch {PLAN}").returncode == 0
+
+
+def test_bash_odd_input_allows(tmp_path):
+    root = _repo(tmp_path)
+    env = dict(os.environ, AI_BASE_REPO_ROOT=str(root))
+    for payload in ({"tool_name": "Bash"}, {"tool_name": "Bash", "tool_input": {"command": 3}}):
+        assert run_hook("guard_plan", payload, env=env).returncode == 0, payload
