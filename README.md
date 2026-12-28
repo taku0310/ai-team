@@ -26,17 +26,35 @@ GitHub では自分のリポジトリを同じアカウントに fork できな�
 
 ## 複製後にやること
 
+何を作るかがまだ決まっていなければ、先に Superpowers の brainstorming で決めてよい。言語やテストのしかたは、決まってからでないと書けないためである。次の 1 → 2 → 3 の順に進める。
+
+### 1. すぐやる（何を作るかに関係ない）
+
+- [ ] ベース専用のものを消す: `.github/workflows/ci.yml` の「ベース専用」ステップ、`scripts/ci/check_no_project_names.py`、`tests/hooks/test_project_names.py`、目印ファイル `.ai-base`（消し忘れても、origin が違うので免除にはならない）
+- [ ] `docs/superpowers/` の中身（このベース自身の設計書と計画）を消す
+- [ ] GitHub に push したら、`bash scripts/setup/protect_main.sh` で `main` を保護する（PR 必須、CI の `check` 合格必須、force push 禁止。管理者にも適用）
+
+### 2. brainstorming で何を作るかを決める
+
+`scripts/check.py` の `QUICK` が空のあいだは、`check.py --quick` が「QUICK が空です」で失敗する。そのため、次のことが起きる。
+
+- Claude の返答が終わるたびに、Stop hook が1回止める（続けて止めることはない）。
+- push すると CI も失敗する。`main` を保護したあとは、PR をマージできない。
+
+brainstorming を始めるときは、Claude に「`QUICK` が空で Stop hook が止めるのは承知のうえ。言語が決まるまで登録しない」と最初に伝える。中身のないダミーのコマンドを `QUICK` に入れて通すことはしない（チェックが通るように見えるだけになる）。
+
+### 3. 決まったら、その場で書く（ここで Stop hook が静かになる）
+
 - [ ] `CLAUDE.md` の「複製先で埋める」欄（プロジェクト概要、言語・ビルド・テスト、固有の制約）を書く
 - [ ] `scripts/check.py` の `QUICK`（速いもの: lint、単体テスト）と `FULL`（重いもの: フルビルド、結合テスト）に自分のコマンドを足す。空のままだと `check.py` が失敗し、Stop hook と CI も止まる（`BASE` はベース自身のテストなので、そのまま残す）
 - [ ] `.claude/skills/quality-rules/lint-map.md` を見て、その言語の lint と設定を `scripts/check.py` の `QUICK` に登録する（上限の数字は `config/projects/<project>.yaml` の `quality.thresholds` に書く）
 - [ ] 層の分け方を決めたら、`config/projects/<project>.yaml` に `quality.layers` を書く（`scripts/quality/check_layers.py` が層の向きを検査する。書き方は `config/projects/example.yaml`）
 - [ ] 文書レビュー基盤を使うなら、`config/projects/example.yaml` をコピーして `config/projects/<project>.yaml` を作る
 - [ ] `docs/status/status.yaml` に、そのプロジェクトの目的とリスクを書く
-- [ ] GitHub に push したら、`bash scripts/setup/protect_main.sh` で `main` を保護する（PR 必須、CI の `check` 合格必須、force push 禁止。管理者にも適用）
-- [ ] ベース専用のものを消す: `.github/workflows/ci.yml` の「ベース専用」ステップ、`scripts/ci/check_no_project_names.py`、`tests/hooks/test_project_names.py`、目印ファイル `.ai-base`（消し忘れても、origin が違うので免除にはならない）
-- [ ] `docs/superpowers/` の中身（このベース自身の設計書と計画）を消す
 - [ ] 言語ごとの `.gitignore` を追記する
 - [ ] この README を、そのプロジェクトの README に書き換える
+
+ここまで済んだら、writing-plans（計画）と TDD での実装に進む。
 
 ## 進捗ダッシュボード
 
