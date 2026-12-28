@@ -121,7 +121,7 @@
 いま何が足りないかは python3 scripts/setup/setup_status.py で確かめられます。
 ```
 
-- [ ] **Step 1: 失敗するテストを書く**
+- [x] **Step 1: 失敗するテストを書く**
 
   テストは `run_hook("guard_plan", payload, env)` で本物のプロセスとして動かす。`env` は `os.environ` のコピーに `AI_BASE_REPO_ROOT` を足したもの。複製は `git init` と `origin` = `https://github.com/owner/app.git`、ベースはそれに `.ai-base` = `owner/app` を足したもの。準備の中身は Task 1 の `_done` と同じものをこのファイルにも置く（テストのファイルどうしで import しない）。
 
@@ -137,38 +137,38 @@
   - `test_judging_is_fast`：空の複製で計画書の Write を1回動かし、かかった時間が 1 秒未満
   - `test_settings.py` の `expected` に `("PreToolUse", "Write"): "guard_plan.py"` を足す
 
-- [ ] **Step 2: テストが落ちることを確かめる**
+- [x] **Step 2: テストが落ちることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/hooks | grep -E "guard_plan|settings|passed"`
   Expected: `test_guard_plan.py` の止めるべきテスト（2を期待するもの）と、`test_hooks_registered_and_files_exist` が FAIL。
 
-- [ ] **Step 3: `.claude/hooks/guard_plan.py` を書き、settings.json に登録する**
+- [x] **Step 3: `.claude/hooks/guard_plan.py` を書き、settings.json に登録する**
 
   settings.json の `PreToolUse` に、`guard_files` の後ろへ `{"matcher": "Write", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_plan.py\""}]}` を足す。
 
-- [ ] **Step 4: テストが通ることを確かめる**
+- [x] **Step 4: テストが通ることを確かめる**
 
   Run: `python3 tests/run_tests.py tests/hooks | tail -3`
   Expected: 全部 PASS。
 
-- [ ] **Step 5: 品質の目標を確かめる**
+- [x] **Step 5: 品質の目標を確かめる**
 
   - 機能の正しさ・信頼性：Step 4 で、Task 1 と Task 2 のテストが全部通っていること。
   - 性能：`test_judging_is_fast` と `test_non_plan_paths_pass`（計画書以外では判定しない）が通っていること。
   - 使いやすさ：`test_blocks_plan_when_setup_missing` が通っていること。
   - このリポジトリ自身（ベース）で `python3 scripts/setup/setup_status.py` を動かし、9件が出て終了コード 1 になることを目で確かめる。
 
-- [ ] **Step 6: README を書き足す**
+- [x] **Step 6: README を書き足す**
 
   - 「3. 決まったら、その場で書く」の見出しの下に1行：この段が済むまで、hook（`guard_plan.py`）が計画書（`docs/superpowers/plans/`）の書き込みを止める。足りないものは `python3 scripts/setup/setup_status.py` で確かめられる。
   - hook の表に1行：`guard_plan.py` ／ 計画書を書く前 ／ 複製先で、CLAUDE.md の空欄・check.py の `QUICK`/`FULL`・台帳の `project`・README の冒頭のどれかが残っていれば、計画書（`docs/superpowers/plans/` の `.md`）の書き込みを止める。ベースのリポジトリでは何もしない。
 
-- [ ] **Step 7: 全体のチェックを通す**
+- [x] **Step 7: 全体のチェックを通す**
 
   Run: `python3 scripts/check.py --quick`
   Expected: 終了コード 0。
 
-- [ ] **Step 8: コミット**
+- [x] **Step 8: コミット**
 
   ```bash
   git add .claude/hooks/guard_plan.py tests/hooks/test_guard_plan.py .claude/settings.json tests/hooks/test_settings.py README.md
