@@ -52,10 +52,16 @@ EMPTY_MESSAGE = (
 _WHAT = {"QUICK": "lint や速いテスト", "FULL": "ビルドや時間のかかるテスト"}
 
 
+GIT_TIMEOUT_SECONDS = 5
+
+
 def repo_slug(root: Path) -> str | None:
-    """'owner/name' of the origin remote, or None."""
-    r = subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"],
-                       capture_output=True, text=True)
+    """'owner/name' of the origin remote, or None (also when git does not answer in time)."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "remote", "get-url", "origin"],
+                           capture_output=True, text=True, timeout=GIT_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        return None
     if r.returncode != 0:
         return None
     m = re.search(r"[:/]([^/:]+)/([^/]+?)(?:\.git)?/?$", r.stdout.strip())

@@ -24,10 +24,11 @@ def _root() -> Path:
 
 
 def is_plan_path(root: Path, file_path: str) -> bool:
-    """True for a .md under <root>/docs/superpowers/plans/. Relative paths are read from root."""
-    path = os.path.normpath(os.path.join(str(root), file_path))
-    plans = os.path.normpath(os.path.join(str(root), PLANS_DIR))
-    return path.endswith(".md") and path.startswith(plans + os.sep)
+    """True for a .md (any case) under <root>/docs/superpowers/plans/. Relative paths are read from root.
+    Both sides go through realpath, so a project opened through a symlink (or macOS /tmp) still matches."""
+    path = os.path.realpath(os.path.join(str(root), file_path))
+    plans = os.path.realpath(os.path.join(str(root), PLANS_DIR))
+    return path.lower().endswith(".md") and path.startswith(plans + os.sep)
 
 
 def _message(items: list[str]) -> str:

@@ -106,3 +106,39 @@ def test_judging_is_fast(tmp_path):
     r = _write(root, str(root / PLAN))
     assert r.returncode == 2 and "計画書を書く前に" in r.stderr, r.stderr
     assert time.monotonic() - start < 1.0
+
+
+def test_symlinked_root_is_still_judged(tmp_path):
+    # Final review I-1: a project opened through a symlink (or macOS /tmp -> /private/tmp) must still be judged.
+    real = _repo(tmp_path / "real")
+    link = tmp_path / "link"
+    link.symlink_to(real)
+    env = dict(os.environ, AI_BASE_REPO_ROOT=str(real))
+    r = run_hook("guard_plan", {"tool_name": "Write", "tool_input": {"file_path": str(link / PLAN)}}, env=env)
+    assert r.returncode == 2 and "計画書を書く前に" in r.stderr, r.stderr
+
+
+def test_upper_case_extension_is_judged(tmp_path):
+    root = _repo(tmp_path)
+    r = _write(root, str(root / "docs/superpowers/plans/A.MD"))
+    assert r.returncode == 2 and "計画書を書く前に" in r.stderr, r.stderr
+
+
+def test_non_plan_paths_do_not_judge(tmp_path):
+    # Quality goal (performance): a non-plan Write must not read files. An undecodable CLAUDE.md would make
+    # judging warn on stderr, so an empty stderr proves judging never ran.
+    root = _repo(tmp_path)
+    (root / "CLAUDE.md").write_bytes(b"\xff\xfe\xfa")
+    for path in (str(root / "src/app.py"), str(root / "docs/superpowers/specs/x.md")):
+        r = _write(root, path)
+        assert r.returncode == 0 and r.stderr == "", (path, r.stderr)
+
+
+def test_heaviest_judging_is_fast(tmp_path):
+    # Quality goal (performance): all four files read and parsed, plus the git call for .ai-base, under 1 s.
+    root = _repo(tmp_path, done=True)
+    (root / ".ai-base").write_text("owner/base\n", encoding="utf-8")
+    start = time.monotonic()
+    r = _write(root, str(root / PLAN))
+    assert r.returncode == 0, r.stderr
+    assert time.monotonic() - start < 1.0

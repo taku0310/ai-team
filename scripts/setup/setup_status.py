@@ -40,19 +40,23 @@ def _claude_items(text: str) -> list[str]:
     return items
 
 
+def _is_empty_literal(value: ast.expr | None) -> bool:
+    return value is None or (isinstance(value, (ast.List, ast.Tuple)) and not value.elts)
+
+
 def _filled_slots(text: str) -> set[str]:
-    """Names in CHECK_SLOTS assigned a non-empty list literal. check.py is parsed, never run."""
+    """Names in CHECK_SLOTS given anything but an empty list/tuple literal (=, : =, +=).
+    check.py is parsed, never run, so a name or a call counts as filled: check.py itself judges it at run time."""
     filled = set()
     for node in ast.parse(text).body:
         if isinstance(node, ast.Assign):
             targets, value = node.targets, node.value
-        elif isinstance(node, ast.AnnAssign):
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
             targets, value = [node.target], node.value
         else:
             continue
         for target in targets:
-            if isinstance(target, ast.Name) and target.id in CHECK_SLOTS \
-                    and isinstance(value, ast.List) and value.elts:
+            if isinstance(target, ast.Name) and target.id in CHECK_SLOTS and not _is_empty_literal(value):
                 filled.add(target.id)
     return filled
 

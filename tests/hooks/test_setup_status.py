@@ -116,3 +116,27 @@ def test_main_exit_codes(tmp_path):
         assert setup_status.main([], root=empty) == 1
     assert out.getvalue() == (
         "CLAUDE.md がない\nscripts/check.py がない\ndocs/status/status.yaml がない\nREADME.md がない\n")
+
+
+def test_non_literal_slots_count_as_filled(tmp_path):
+    # Final review: check.py accepts these at run time, so the gate must not call them empty forever.
+    for i, text in enumerate((
+        'QUICK = []\nQUICK += [["ruff"]]\nFULL = [["pytest"]]\n',
+        'LINT = [["ruff"]]\nQUICK = LINT\nFULL = LINT + [["pytest"]]\n',
+        'QUICK = lint()\nFULL: list[list[str]] = tests()\n',
+    )):
+        root = _done(tmp_path / str(i))
+        _write(root, "scripts/check.py", text)
+        assert setup_status.missing_items(root) == [], text
+
+
+def test_empty_literals_and_empty_augassign_stay_empty(tmp_path):
+    root = _done(tmp_path)
+    _write(root, "scripts/check.py", 'QUICK = ()\nQUICK += []\nFULL = [["pytest"]]\n')
+    assert setup_status.missing_items(root) == [QUICK]
+
+
+def test_annotation_without_value_is_empty(tmp_path):
+    root = _done(tmp_path)
+    _write(root, "scripts/check.py", 'QUICK: list[list[str]]\nFULL = [["pytest"]]\n')
+    assert setup_status.missing_items(root) == [QUICK]
