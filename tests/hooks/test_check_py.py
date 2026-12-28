@@ -110,3 +110,22 @@ def test_gitignore_build_is_only_the_root_output():
     assert ignored("build/dashboard.html")
     assert not ignored("tests/build/pages.test.ts")
     assert not ignored("src/build/x.py")
+
+
+def test_repo_slug_gives_up_on_a_hanging_git(tmp_path):
+    # QR-REL-01: the git call has a timeout; a hanging git means "unknown origin", not a hang.
+    import os
+    import time
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "git").write_text("#!/bin/sh\nsleep 10\n", encoding="utf-8")
+    (fake / "git").chmod(0o755)
+    old_path, old_timeout = os.environ["PATH"], check.GIT_TIMEOUT_SECONDS
+    os.environ["PATH"] = f"{fake}{os.pathsep}{old_path}"
+    check.GIT_TIMEOUT_SECONDS = 0.5
+    try:
+        start = time.monotonic()
+        assert check.repo_slug(tmp_path) is None
+        assert time.monotonic() - start < 5
+    finally:
+        os.environ["PATH"], check.GIT_TIMEOUT_SECONDS = old_path, old_timeout
